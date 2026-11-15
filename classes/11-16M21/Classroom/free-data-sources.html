@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Data Sources for Python Projects</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #57606a; --border: #d0d7de;
+    --head: #f6f8fa; --code-bg: #f2f4f7; --link: #0b5cad; --accent: #00573f;
+    --tag-bg: #e6f2ee; --tag-fg: #00573f; --warn-bg: #fff8e6; --warn-border: #e8c46a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9da7b3; --border: #30363d;
+      --head: #161b22; --code-bg: #1c2128; --link: #58a6ff; --accent: #3fb68b;
+      --tag-bg: #12302a; --tag-fg: #3fb68b; --warn-bg: #2a2416; --warn-border: #7a6430;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 1280px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 1.9rem; color: var(--accent); }
+  .meta { color: var(--muted); margin: 0 0 24px; }
+  h2 { margin: 44px 0 8px; font-size: 1.35rem; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  h3 { margin: 24px 0 6px; font-size: 1.08rem; }
+  p { margin: 8px 0 14px; max-width: 900px; }
+  a { color: var(--link); }
+  nav ul { columns: 2; max-width: 700px; }
+  code {
+    font: 0.86em/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; margin: 10px 0 16px; max-width: 900px;
+  }
+  pre code { background: none; padding: 0; font-size: 0.86rem; overflow-wrap: normal; }
+  td pre { margin: 0; padding: 6px 8px; border: none; max-width: none; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { background: var(--head); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 600; }
+  td.url { min-width: 340px; }
+  td.call { min-width: 300px; }
+  .tag { display: inline-block; font-size: 0.75rem; font-weight: 600; background: var(--tag-bg); color: var(--tag-fg); border-radius: 10px; padding: 0 7px; margin-top: 4px; white-space: nowrap; }
+  .note { background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 8px; padding: 10px 14px; max-width: 900px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Free Data Sources for Python Projects</h1>
+<p class="meta">OIM 3600 · November 11, 2026</p>
+
+<p>Pick a subject that interests you, then pick how you want to get the data. Every source here returns JSON (a dict or list in Python) or a Python object. Several sources can be reached either way; those rows are tagged, and both versions get the same data.</p>
+
+<h3>Install once</h3>
+<p>Run this in the <strong>terminal</strong> (not inside Python). It installs everything this page uses:</p>
+<pre><code>pip install requests wbgapi sodapy geopy holidays pokebase wikipedia-api nba_api pycountry</code></pre>
+
+<nav><ul>
+  <li><a href="#get">1. Plain GET request</a></li>
+  <li><a href="#get-list">GET sources (no key)</a></li>
+  <li><a href="#lib">2. Python libraries</a></li>
+  <li><a href="#keys">3. Using API keys</a></li>
+  <li><a href="#key-list">Sources that need a key</a></li>
+  <li><a href="#gotchas">Gotchas</a></li>
+</ul></nav>
+
+<h2 id="get">1. Plain GET request</h2>
+<p>Use this snippet for every GET source on this page. The only thing you change is the URL. Replace the email with yours; some sites (SEC, Wikipedia, OpenStreetMap) refuse requests that don't identify themselves, and this header covers them.</p>
+<pre><code>import requests
+
+headers = {"User-Agent": "Mozilla/5.0 (OIM3600 student; you@babson.edu)"}
+
+url = "PASTE THE URL FROM THE TABLE HERE"
+response = requests.get(url, headers=headers)
+response.raise_for_status()   # stops with a clear error if the request failed
+data = response.json()</code></pre>
+
+<h3>Worked example: 16-day forecast for Boston</h3>
+<pre><code>import requests
+
+headers = {"User-Agent": "Mozilla/5.0 (OIM3600 student; you@babson.edu)"}
+
+url = ("https://api.open-meteo.com/v1/forecast?latitude=42.36&amp;longitude=-71.06"
+       "&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+       "&amp;temperature_unit=fahrenheit&amp;timezone=America/New_York&amp;forecast_days=16")
+data = requests.get(url, headers=headers).json()
+
+daily = data["daily"]   # a dict of parallel lists, one entry per day
+for i in range(len(daily["time"])):
+    print(daily["time"][i], daily["temperature_2m_max"][i],
+          daily["temperature_2m_min"][i], daily["precipitation_probability_max"][i])</code></pre>
+
+<h3>Finding the data in the response</h3>
+<p>Every source shapes its JSON differently. The "Data is in" column tells you where the records are. When you try a new request, look before you loop:</p>
+<pre><code>print(type(data))     # dict or list?
+print(data.keys())    # if it's a dict, what keys does it have?
+print(data[0])        # if it's a list, what does one record look like?</code></pre>
+<p>You can also paste the URL into a browser to see the JSON. Chrome and Edge show it formatted.</p>
+
+<h3 id="get-list">GET sources (no key)</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Subject</th><th>Source</th><th>URL</th><th>Data is in</th><th>Learn more</th></tr></thead>
+<tbody>
+<tr><td>Weather</td><td>Open-Meteo</td><td class="url"><code>https://api.open-meteo.com/v1/forecast?latitude=42.36&amp;longitude=-71.06&amp;current=temperature_2m,wind_speed_10m&amp;temperature_unit=fahrenheit</code></td><td><code>data["current"]["temperature_2m"]</code></td><td><a href="https://open-meteo.com/en/docs">Open-Meteo docs</a></td></tr>
+<tr><td>Earthquakes</td><td>USGS</td><td class="url"><code>https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson</code></td><td><code>data["features"]</code>, a list; each has <code>["properties"]["mag"]</code> and <code>["properties"]["place"]</code></td><td><a href="https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php">USGS feed docs</a></td></tr>
+<tr><td>Global economics</td><td>World Bank</td><td class="url"><code>https://api.worldbank.org/v2/country/USA;BRA/indicator/SP.POP.TOTL?format=json&amp;date=2015:2019</code><br><span class="tag">also in §2: wbgapi</span></td><td><code>data[1]</code>, a list (<code>data[0]</code> is metadata); each has <code>["country"]["value"]</code>, <code>["date"]</code>, <code>["value"]</code></td><td><a href="https://datahelpdesk.worldbank.org/knowledgebase/topics/125589">World Bank API help</a></td></tr>
+<tr><td>Public companies</td><td>SEC EDGAR</td><td class="url"><code>https://data.sec.gov/submissions/CIK0000320193.json</code> (Apple)</td><td><code>data["filings"]["recent"]</code>, a dict of parallel lists: <code>["form"]</code>, <code>["filingDate"]</code></td><td><a href="https://www.sec.gov/search-filings/edgar-application-programming-interfaces">SEC EDGAR APIs</a></td></tr>
+<tr><td>Federal finances</td><td>US Treasury</td><td class="url"><code>https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&amp;page[size]=5</code></td><td><code>data["data"]</code>, a list; each has <code>["record_date"]</code>, <code>["tot_pub_debt_out_amt"]</code> (a string)</td><td><a href="https://fiscaldata.treasury.gov/api-documentation/">Fiscal Data docs</a></td></tr>
+<tr><td>Drug safety</td><td>openFDA</td><td class="url"><code>https://api.fda.gov/drug/event.json?limit=5</code></td><td><code>data["results"]</code>, a list of adverse-event reports</td><td><a href="https://open.fda.gov/apis/">open.fda.gov/apis</a></td></tr>
+<tr><td>Chemistry</td><td>PubChem</td><td class="url"><code>https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/caffeine/property/MolecularWeight,MolecularFormula/JSON</code></td><td><code>data["PropertyTable"]["Properties"][0]</code></td><td><a href="https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest">PUG REST docs</a></td></tr>
+<tr><td>City life (NYC 311)</td><td>NYC Open Data</td><td class="url"><code>https://data.cityofnewyork.us/resource/erm2-nwe9.json?$limit=5</code><br><span class="tag">also in §2: sodapy</span></td><td>A list of dicts; each has <code>["complaint_type"]</code>, <code>["created_date"]</code></td><td><a href="https://dev.socrata.com/">dev.socrata.com</a></td></tr>
+<tr><td>Boston transit</td><td>MBTA</td><td class="url"><code>https://api-v3.mbta.com/predictions?filter[stop]=place-sstat</code></td><td><code>data["data"]</code>, a list; each has <code>["attributes"]["departure_time"]</code> (empty late at night)</td><td><a href="https://api-v3.mbta.com/docs/swagger/index.html">MBTA v3 docs</a></td></tr>
+<tr><td>Bike share</td><td>Bluebikes</td><td class="url"><code>https://gbfs.bluebikes.com/gbfs/en/station_status.json</code></td><td><code>data["data"]["stations"]</code>, a list; each has <code>["num_bikes_available"]</code></td><td><a href="https://github.com/MobilityData/gbfs">GBFS spec</a></td></tr>
+<tr><td>Places and maps</td><td>OpenStreetMap Nominatim</td><td class="url"><code>https://nominatim.openstreetmap.org/search?q=Babson+College&amp;format=json</code><br><span class="tag">also in §2: geopy</span></td><td>A list; <code>data[0]["lat"]</code>, <code>data[0]["lon"]</code></td><td><a href="https://nominatim.org/release-docs/latest/api/Search/">Nominatim search docs</a></td></tr>
+<tr><td>Holidays</td><td>Nager.Date</td><td class="url"><code>https://date.nager.at/api/v3/PublicHolidays/2026/US</code><br><span class="tag">also in §2: holidays</span></td><td>A list; each has <code>["date"]</code>, <code>["name"]</code></td><td><a href="https://date.nager.at/Api">date.nager.at/Api</a></td></tr>
+<tr><td>Pokémon</td><td>PokeAPI</td><td class="url"><code>https://pokeapi.co/api/v2/pokemon/pikachu</code><br><span class="tag">also in §2: pokebase</span></td><td><code>data["height"]</code>, <code>data["types"]</code></td><td><a href="https://pokeapi.co/docs/v2">PokeAPI docs</a></td></tr>
+<tr><td>Books</td><td>Open Library</td><td class="url"><code>https://openlibrary.org/search.json?q=the+hobbit</code></td><td><code>data["docs"]</code>, a list; each has <code>["title"]</code>, <code>["author_name"]</code></td><td><a href="https://openlibrary.org/developers/api">Open Library API</a></td></tr>
+<tr><td>Art</td><td>The Met</td><td class="url"><code>https://collectionapi.metmuseum.org/public/collection/v1/objects/436535</code></td><td><code>data["title"]</code>, <code>data["artistDisplayName"]</code>, <code>data["primaryImage"]</code></td><td><a href="https://metmuseum.github.io/">Met API docs</a></td></tr>
+<tr><td>Music, podcasts, apps</td><td>iTunes Search</td><td class="url"><code>https://itunes.apple.com/search?term=taylor+swift&amp;entity=album</code></td><td><code>data["results"]</code>, a list; each has <code>["collectionName"]</code></td><td><a href="https://performance-partners.apple.com/search-api">iTunes Search API</a></td></tr>
+<tr><td>TV shows</td><td>TVmaze</td><td class="url"><code>https://api.tvmaze.com/search/shows?q=the+office</code></td><td>A list; each has <code>["show"]["name"]</code>, <code>["show"]["rating"]</code></td><td><a href="https://www.tvmaze.com/api">tvmaze.com/api</a></td></tr>
+<tr><td>Recipes</td><td>TheMealDB</td><td class="url"><code>https://www.themealdb.com/api/json/v1/1/search.php?s=Arrabiata</code></td><td><code>data["meals"]</code>, a list; each has <code>["strMeal"]</code>, <code>["strInstructions"]</code></td><td><a href="https://www.themealdb.com/api.php">themealdb.com/api.php</a></td></tr>
+<tr><td>Food products</td><td>Open Food Facts</td><td class="url"><code>https://world.openfoodfacts.org/api/v2/product/737628064502.json</code></td><td><code>data["product"]["product_name"]</code>, <code>data["product"]["nutriments"]</code></td><td><a href="https://openfoodfacts.github.io/openfoodfacts-server/api/">Open Food Facts API</a></td></tr>
+<tr><td>Formula 1</td><td>Jolpica</td><td class="url"><code>https://api.jolpi.ca/ergast/f1/current/last/results.json</code></td><td><code>data["MRData"]["RaceTable"]["Races"][0]["Results"]</code>, a list; each has <code>["Driver"]["familyName"]</code></td><td><a href="https://github.com/jolpica/jolpica-f1">jolpica-f1</a></td></tr>
+<tr><td>Wikipedia</td><td>Wikimedia REST</td><td class="url"><code>https://en.wikipedia.org/api/rest_v1/page/summary/Babson_College</code><br><span class="tag">also in §2: wikipedia-api</span></td><td><code>data["extract"]</code> (the summary text)</td><td><a href="https://en.wikipedia.org/api/rest_v1/">Wikimedia REST API</a></td></tr>
+<tr><td>Tech news</td><td>Hacker News</td><td class="url"><code>https://hacker-news.firebaseio.com/v0/item/8863.json</code></td><td><code>data["title"]</code>, <code>data["score"]</code> (<code>/v0/topstories.json</code> lists current story IDs)</td><td><a href="https://github.com/HackerNews/API">HackerNews/API</a></td></tr>
+<tr><td>Movie reviews</td><td>Hugging Face</td><td class="url"><code>https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&amp;config=plain_text&amp;split=train&amp;offset=0&amp;length=5</code></td><td><code>data["rows"]</code>, a list; each has <code>["row"]["text"]</code>, <code>["row"]["label"]</code> (0 = negative, 1 = positive)</td><td><a href="https://huggingface.co/docs/dataset-viewer">Dataset viewer docs</a></td></tr>
+<tr><td>Research papers</td><td>Crossref</td><td class="url"><code>https://api.crossref.org/works?query=computational+thinking&amp;rows=5</code></td><td><code>data["message"]["items"]</code>, a list; each has <code>["title"][0]</code></td><td><a href="https://api.crossref.org/">api.crossref.org</a></td></tr>
+<tr><td>Nobel Prizes</td><td>Nobel Prize API</td><td class="url"><code>https://api.nobelprize.org/2.1/laureates?limit=5</code></td><td><code>data["laureates"]</code>, a list; each has <code>["knownName"]["en"]</code></td><td><a href="https://www.nobelprize.org/about/developer-zone-2/">Nobel developer zone</a></td></tr>
+<tr><td>Trivia</td><td>Open Trivia DB</td><td class="url"><code>https://opentdb.com/api.php?amount=10&amp;category=18</code></td><td><code>data["results"]</code>, a list; each has <code>["question"]</code>, <code>["correct_answer"]</code></td><td><a href="https://opentdb.com/api_config.php">opentdb.com</a></td></tr>
+<tr><td>Dogs</td><td>Dog CEO</td><td class="url"><code>https://dog.ceo/api/breeds/list/all</code></td><td><code>data["message"]</code>, a dict of breed → sub-breeds</td><td><a href="https://dog.ceo/dog-api/">dog.ceo/dog-api</a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="lib">2. Python libraries</h2>
+<p>These are installed by the "Install once" line at the top. Put the import and the call in your script or notebook. Tagged rows get the same data as their GET version in section 1.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Subject</th><th>Library</th><th>Import and call (Python)</th><th>Data is in</th><th>Learn more</th></tr></thead>
+<tbody>
+<tr><td>Global economics</td><td>wbgapi<br><span class="tag">same as §1 World Bank</span></td><td class="call"><pre><code>import wbgapi as wb
+rows = list(wb.data.fetch("SP.POP.TOTL",
+    economy=["USA", "BRA"], time=range(2015, 2020)))</code></pre></td><td>A list of dicts; each has <code>["economy"]</code>, <code>["time"]</code>, <code>["value"]</code></td><td><a href="https://pypi.org/project/wbgapi/">wbgapi</a></td></tr>
+<tr><td>City life (NYC 311)</td><td>sodapy<br><span class="tag">same as §1 NYC Open Data</span></td><td class="call"><pre><code>from sodapy import Socrata
+rows = Socrata("data.cityofnewyork.us", None).get(
+    "erm2-nwe9", limit=5)</code></pre></td><td>A list of dicts; each has <code>["complaint_type"]</code></td><td><a href="https://github.com/afeld/sodapy">sodapy</a></td></tr>
+<tr><td>Places and maps</td><td>geopy<br><span class="tag">same as §1 Nominatim</span></td><td class="call"><pre><code>from geopy.geocoders import Nominatim
+geo = Nominatim(user_agent="OIM3600 you@babson.edu")
+loc = geo.geocode("Babson College")</code></pre></td><td><code>loc.latitude</code>, <code>loc.longitude</code></td><td><a href="https://geopy.readthedocs.io/">geopy docs</a></td></tr>
+<tr><td>Holidays</td><td>holidays<br><span class="tag">same as §1 Nager.Date</span></td><td class="call"><pre><code>import holidays
+us = holidays.US(years=2026)</code></pre></td><td>Dict-like: <code>for day, name in us.items():</code>. Works offline.</td><td><a href="https://holidays.readthedocs.io/">holidays docs</a></td></tr>
+<tr><td>Pokémon</td><td>pokebase<br><span class="tag">same as §1 PokeAPI</span></td><td class="call"><pre><code>import pokebase as pb
+pika = pb.pokemon("pikachu")</code></pre></td><td><code>pika.height</code>, <code>pika.types</code></td><td><a href="https://github.com/PokeAPI/pokebase">pokebase</a></td></tr>
+<tr><td>Wikipedia</td><td>wikipedia-api<br><span class="tag">same as §1 Wikipedia</span></td><td class="call"><pre><code>import wikipediaapi
+wiki = wikipediaapi.Wikipedia(
+    user_agent="OIM3600 you@babson.edu", language="en")
+page = wiki.page("Babson_College")</code></pre></td><td><code>page.summary</code> (the summary text)</td><td><a href="https://github.com/martin-majlis/Wikipedia-API">Wikipedia-API</a></td></tr>
+<tr><td>Basketball</td><td>nba_api</td><td class="call"><pre><code>from nba_api.stats.static import players
+found = players.find_players_by_full_name("LeBron James")</code></pre></td><td>A list of dicts; each has <code>["id"]</code>, <code>["full_name"]</code>, <code>["is_active"]</code>. Works offline.</td><td><a href="https://github.com/swar/nba_api">nba_api</a></td></tr>
+<tr><td>Countries</td><td>pycountry</td><td class="call"><pre><code>import pycountry
+peru = pycountry.countries.get(alpha_2="PE")</code></pre></td><td><code>peru.name</code>, <code>peru.alpha_3</code>. Works offline.</td><td><a href="https://pypi.org/project/pycountry/">pycountry</a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="keys">3. Using API keys</h2>
+<p>A key is a password that tells the service who is making the request. Get one free from the "Learn more" site. The same key from <a href="https://api.data.gov/signup/">api.data.gov</a> works for NASA, College Scorecard, Congress.gov, and USDA FoodData Central.</p>
+
+<h3>Don't put the key in your code</h3>
+<p>If you write <code>key = "abc123..."</code> in a script, the key goes wherever the script goes: your class GitHub repo, a notebook you share, a screenshot. Bots scan GitHub for keys around the clock. Someone who finds yours can use up your quota or get your key cancelled, and on paid services they can run up charges. Deleting the line later doesn't help, because the key stays in the Git history.</p>
+
+<h3>Store it in an environment variable instead</h3>
+<p>An environment variable is a named value your operating system keeps and hands to any program you start. The key lives on your computer, not in your code. Set it once:</p>
+<p><strong>Windows (PowerShell):</strong></p>
+<pre><code>setx NASA_API_KEY "paste-your-key-here"</code></pre>
+<p><strong>Mac (Terminal):</strong></p>
+<pre><code>echo 'export NASA_API_KEY="paste-your-key-here"' &gt;&gt; ~/.zshrc</code></pre>
+<p class="note">Then <strong>close and reopen</strong> your terminal and VS Code, including any running Jupyter kernel. Programs only see environment variables that existed when they started.</p>
+<p>In Python, read it with <code>os.environ</code>:</p>
+<pre><code>import os
+
+key = os.environ.get("NASA_API_KEY")
+if key is None:
+    raise SystemExit("Set the NASA_API_KEY environment variable first (see section 3).")</code></pre>
+
+<h3>The trade-off</h3>
+<p>Your code now runs only on a computer where that environment variable is set. A classmate, or your instructor grading your notebook, will hit the error above until they get their own key and set a variable with the <em>same name</em>. So use the variable names in the table below exactly as written. At the top of your script, add a comment listing the variables it needs.</p>
+
+<h3>Calling a key-based source</h3>
+<p>This is the same pattern as section 1, plus the key. Each row below gives the variable name and the URL. The URL is an f-string, so <code>{key}</code> fills itself in.</p>
+<pre><code>import os
+import requests
+
+headers = {"User-Agent": "Mozilla/5.0 (OIM3600 student; you@babson.edu)"}
+key = os.environ["NASA_API_KEY"]          # the variable name from the table
+
+url = f"https://api.nasa.gov/planetary/apod?api_key={key}"
+data = requests.get(url, headers=headers).json()
+print(data["title"])</code></pre>
+
+<h3 id="key-list">Sources that need a key</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Subject</th><th>Source</th><th>Env variable</th><th>URL (f-string)</th><th>Data is in</th><th>Get key / learn more</th></tr></thead>
+<tbody>
+<tr><td>Space</td><td>NASA picture of the day</td><td><code>NASA_API_KEY</code></td><td class="url"><code>f"https://api.nasa.gov/planetary/apod?api_key={key}"</code></td><td><code>data["title"]</code>, <code>data["url"]</code>, <code>data["explanation"]</code></td><td><a href="https://api.nasa.gov/">api.nasa.gov</a></td></tr>
+<tr><td>Economics</td><td>FRED</td><td><code>FRED_API_KEY</code></td><td class="url"><code>f"https://api.stlouisfed.org/fred/series/observations?series_id=UNRATE&amp;api_key={key}&amp;file_type=json"</code></td><td><code>data["observations"]</code>, a list; each has <code>["date"]</code>, <code>["value"]</code> (a string)</td><td><a href="https://fred.stlouisfed.org/docs/api/fred/">FRED API docs</a></td></tr>
+<tr><td>Stocks</td><td>Alpha Vantage</td><td><code>ALPHAVANTAGE_API_KEY</code></td><td class="url"><code>f"https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&amp;symbol=IBM&amp;apikey={key}"</code></td><td><code>data["Time Series (Daily)"]</code>, a dict keyed by date; each has <code>["4. close"]</code> (a string)</td><td><a href="https://www.alphavantage.co/documentation/">Alpha Vantage docs</a></td></tr>
+<tr><td>Crypto</td><td>CoinGecko</td><td><code>COINGECKO_API_KEY</code></td><td class="url"><code>"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&amp;vs_currencies=usd"</code><br>The key goes in the header, not the URL; add this line before the request:<br><code>headers["x-cg-demo-api-key"] = key</code></td><td><code>data["bitcoin"]["usd"]</code></td><td><a href="https://docs.coingecko.com/">CoinGecko docs</a></td></tr>
+<tr><td>Demographics</td><td>US Census</td><td><code>CENSUS_API_KEY</code></td><td class="url"><code>f"https://api.census.gov/data/2022/acs/acs5?get=NAME,B01003_001E&amp;for=state:*&amp;key={key}"</code></td><td>A list of lists; <code>data[0]</code> is the header row, then one row per state</td><td><a href="https://www.census.gov/data/developers.html">Census developers</a></td></tr>
+<tr><td>Colleges</td><td>College Scorecard</td><td><code>DATA_GOV_API_KEY</code></td><td class="url"><code>f"https://api.data.gov/ed/collegescorecard/v1/schools?school.name=Babson&amp;fields=school.name,latest.student.size&amp;api_key={key}"</code></td><td><code>data["results"]</code>, a list; each has <code>["school.name"]</code>, <code>["latest.student.size"]</code></td><td><a href="https://collegescorecard.ed.gov/data/api/">College Scorecard API</a></td></tr>
+<tr><td>Congress</td><td>Congress.gov</td><td><code>DATA_GOV_API_KEY</code></td><td class="url"><code>f"https://api.congress.gov/v3/bill?api_key={key}&amp;format=json"</code></td><td><code>data["bills"]</code>, a list; each has <code>["title"]</code></td><td><a href="https://api.congress.gov/">api.congress.gov</a></td></tr>
+<tr><td>Nutrition</td><td>USDA FoodData Central</td><td><code>DATA_GOV_API_KEY</code></td><td class="url"><code>f"https://api.nal.usda.gov/fdc/v1/foods/search?query=apple&amp;api_key={key}"</code></td><td><code>data["foods"]</code>, a list; each has <code>["description"]</code>, <code>["foodNutrients"]</code></td><td><a href="https://fdc.nal.usda.gov/api-guide">FoodData Central guide</a></td></tr>
+<tr><td>Weather</td><td>OpenWeatherMap</td><td><code>OPENWEATHER_API_KEY</code></td><td class="url"><code>f"https://api.openweathermap.org/data/2.5/weather?q=Boston&amp;units=imperial&amp;appid={key}"</code></td><td><code>data["main"]["temp"]</code>, <code>data["weather"][0]["description"]</code></td><td><a href="https://openweathermap.org/current">OpenWeatherMap docs</a></td></tr>
+<tr><td>Movies</td><td>TMDB</td><td><code>TMDB_API_KEY</code></td><td class="url"><code>f"https://api.themoviedb.org/3/search/movie?query=Dune&amp;api_key={key}"</code></td><td><code>data["results"]</code>, a list; each has <code>["title"]</code>, <code>["release_date"]</code></td><td><a href="https://developer.themoviedb.org/">TMDB developers</a></td></tr>
+<tr><td>Movies</td><td>OMDb</td><td><code>OMDB_API_KEY</code></td><td class="url"><code>f"https://www.omdbapi.com/?t=Inception&amp;apikey={key}"</code></td><td><code>data["Title"]</code>, <code>data["Year"]</code>, <code>data["imdbRating"]</code></td><td><a href="https://www.omdbapi.com/">omdbapi.com</a></td></tr>
+<tr><td>Video games</td><td>RAWG</td><td><code>RAWG_API_KEY</code></td><td class="url"><code>f"https://api.rawg.io/api/games?search=zelda&amp;key={key}"</code></td><td><code>data["results"]</code>, a list; each has <code>["name"]</code>, <code>["rating"]</code></td><td><a href="https://rawg.io/apidocs">rawg.io/apidocs</a></td></tr>
+<tr><td>Music listening</td><td>Last.fm</td><td><code>LASTFM_API_KEY</code></td><td class="url"><code>f"https://ws.audioscrobbler.com/2.0/?method=artist.gettopalbums&amp;artist=cher&amp;api_key={key}&amp;format=json"</code></td><td><code>data["topalbums"]["album"]</code>, a list; each has <code>["name"]</code>, <code>["playcount"]</code></td><td><a href="https://www.last.fm/api">last.fm/api</a></td></tr>
+<tr><td>Basketball</td><td>balldontlie</td><td><code>BALLDONTLIE_API_KEY</code></td><td class="url"><code>"https://api.balldontlie.io/v1/teams"</code><br>The key goes in the header; add this line before the request:<br><code>headers["Authorization"] = key</code></td><td><code>data["data"]</code>, a list; each has <code>["full_name"]</code>, <code>["city"]</code></td><td><a href="https://docs.balldontlie.io/">balldontlie docs</a></td></tr>
+<tr><td>News</td><td>NewsAPI</td><td><code>NEWSAPI_KEY</code></td><td class="url"><code>f"https://newsapi.org/v2/top-headlines?country=us&amp;apiKey={key}"</code></td><td><code>data["articles"]</code>, a list; each has <code>["title"]</code>, <code>["source"]["name"]</code></td><td><a href="https://newsapi.org/docs">newsapi.org/docs</a></td></tr>
+</tbody>
+</table></div>
+
+<h2 id="gotchas">Gotchas</h2>
+<ul>
+  <li><strong>Rate limits.</strong> Free sources limit how often you can call them. Don't put a request inside a loop that runs hundreds of times; get the data once and save it.</li>
+  <li><strong>NASA's <code>DEMO_KEY</code></strong> works without signing up but allows only 30 requests per hour and 50 per day per network. The whole class on campus Wi-Fi shares one network, so get your own key.</li>
+  <li><strong>Numbers sometimes arrive as strings</strong> (Treasury, FRED, Alpha Vantage, Census). Convert with <code>float()</code> before doing math.</li>
+  <li><strong>Open-Meteo</strong> is free for non-commercial use, up to 10,000 calls per day.</li>
+</ul>
+
+</main>
+</body>
+</html>
