@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OIM 3600 — Build Your Own PEMS-Style App</title>
+<style>
+  :root { --ink:#1f2933; --muted:#52606d; --line:#d9e2ec; --accent:#0b5394; --soft:#f0f4f8; --warn:#fff4e5; --warnline:#f0a500; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; line-height:1.55; }
+  h1 { font-size: 1.9rem; margin-bottom: 4px; }
+  .sub { color:var(--muted); margin-top:0; }
+  h2 { margin-top: 40px; padding-bottom: 6px; border-bottom: 2px solid var(--line); color:var(--accent); }
+  h3 { margin-top: 24px; }
+  code { background: var(--soft); padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  pre { background: #102a43; color: #f0f4f8; padding: 14px 16px; border-radius: 6px; overflow-x: auto; font-size: 0.88rem; line-height:1.45; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  td code { font-size: 0.85em; word-break: break-all; }
+  .box { background: var(--soft); border-left: 4px solid var(--accent); padding: 12px 16px; border-radius: 4px; margin: 16px 0; }
+  .warn { background: var(--warn); border-left: 4px solid var(--warnline); padding: 12px 16px; border-radius: 4px; margin: 16px 0; }
+  .time { float:right; color:var(--muted); font-size:0.85rem; font-weight:normal; }
+  ul.check { list-style: none; padding-left: 0; }
+  ul.check li::before { content: "☐  "; }
+</style>
+</head>
+<body>
+
+<h1>Build Your Own PEMS-Style App</h1>
+<p class="sub">OIM 3600 · In-class lab · About 1 hour · Work alone or in pairs</p>
+
+<div class="box">
+<strong>The idea:</strong> PEMS is two things. One is a <em>portfolio</em> application. The other is a reusable
+<em>menu wrapper</em>: stack-based navigation driven by a <code>menus.json</code> file, with the real work done in
+<code>actions.py</code>. Today you keep the wrapper and replace the portfolio with a project of your choice, built on a free
+data source. You do <strong>not</strong> touch the navigation code. You write a new <code>menus.json</code> and the actions it calls.
+</div>
+
+<h2>What you must build</h2>
+
+<table>
+<tr><th>Required</th><th>What it is</th><th>PEMS equivalent</th></tr>
+<tr><td><strong>Menu 1</strong>: start menu</td><td>The first menu the user sees</td><td><code>client_management</code></td></tr>
+<tr><td><strong>Menu 2</strong>: workspace menu</td><td>The menu you land in after selecting one item</td><td>client workspace</td></tr>
+<tr><td><strong>Action 1</strong>: load</td><td>Fetch the data and reshape it into <em>your</em> structure</td><td><code>load_data.py</code> → <code>market_data</code></td></tr>
+<tr><td><strong>Action 2</strong>: select</td><td>Pick one item, store it as the current item, go to Menu 2</td><td><code>select_client</code></td></tr>
+<tr><td><strong>Action 3</strong>: report</td><td>Show something useful about the selected item</td><td>a report</td></tr>
+</table>
+
+<p><strong>Stretch (only if you finish):</strong> a third menu, or a fourth action that computes something,
+for example comparing two items, finding the top 5, or filtering by a condition.</p>
+
+<p>Two menus is the minimum because that is what makes you use the stack. Selecting an item <em>pushes</em> you into the
+workspace, and going back <em>pops</em> you out.</p>
+
+<h2>Step 1 — Pick a data source <span class="time">~10 min</span></h2>
+
+<p>Choose one source from the list below. These are the sources in <code>check_data_sources.py</code>, and every one
+of them has been tested. The last column shows where the data sits in the JSON, so <code>d</code> is the result of <code>r.json()</code>.</p>
+
+<div class="warn">
+<strong>Pick a source that returns a <em>list</em> of things.</strong> Your select action needs several items to choose
+from. Good choices are earthquakes, holidays, TV shows, books, laureates, bike stations and 311 complaints.
+Sources that return <em>one</em> item (one Pokémon, one Met object, one Hacker News item) can work, but then your load
+action has to fetch several items and build the list itself.
+</div>
+
+<h3>Recommended: no API key needed (Section 1 of the checker)</h3>
+<table>
+<tr><th>Source</th><th>Example URL</th><th>Data is in</th></tr>
+<tr><td>Open-Meteo current</td><td><code>https://api.open-meteo.com/v1/forecast?latitude=42.36&amp;longitude=-71.06&amp;current=temperature_2m,wind_speed_10m&amp;temperature_unit=fahrenheit</code></td><td><code>d["current"]</code></td></tr>
+<tr><td>Open-Meteo 16-day</td><td><code>https://api.open-meteo.com/v1/forecast?latitude=42.36&amp;longitude=-71.06&amp;daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&amp;temperature_unit=fahrenheit&amp;timezone=America/New_York&amp;forecast_days=16</code></td><td><code>d["daily"]</code> (parallel lists keyed by <code>"time"</code>)</td></tr>
+<tr><td>USGS earthquakes</td><td><code>https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson</code></td><td><code>d["features"][i]["properties"]</code></td></tr>
+<tr><td>World Bank</td><td><code>https://api.worldbank.org/v2/country/USA;BRA/indicator/SP.POP.TOTL?format=json&amp;date=2015:2019</code></td><td><code>d[1]</code> (a list)</td></tr>
+<tr><td>SEC EDGAR</td><td><code>https://data.sec.gov/submissions/CIK0000320193.json</code></td><td><code>d["filings"]["recent"]</code> (parallel lists)</td></tr>
+<tr><td>US Treasury</td><td><code>https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&amp;page[size]=5</code></td><td><code>d["data"]</code></td></tr>
+<tr><td>openFDA</td><td><code>https://api.fda.gov/drug/event.json?limit=5</code></td><td><code>d["results"]</code></td></tr>
+<tr><td>PubChem</td><td><code>https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/caffeine/property/MolecularWeight,MolecularFormula/JSON</code></td><td><code>d["PropertyTable"]["Properties"]</code></td></tr>
+<tr><td>NYC Open Data 311</td><td><code>https://data.cityofnewyork.us/resource/erm2-nwe9.json?$limit=5</code></td><td><code>d</code> (a list)</td></tr>
+<tr><td>MBTA predictions</td><td><code>https://api-v3.mbta.com/predictions?filter[stop]=place-sstat</code></td><td><code>d["data"][i]["attributes"]</code> (can be empty late at night)</td></tr>
+<tr><td>Bluebikes</td><td><code>https://gbfs.bluebikes.com/gbfs/en/station_status.json</code></td><td><code>d["data"]["stations"]</code></td></tr>
+<tr><td>Nominatim (geocoding)</td><td><code>https://nominatim.openstreetmap.org/search?q=Babson+College&amp;format=json</code></td><td><code>d</code> (a list)</td></tr>
+<tr><td>Nager.Date holidays</td><td><code>https://date.nager.at/api/v3/PublicHolidays/2026/US</code></td><td><code>d</code> (a list)</td></tr>
+<tr><td>PokeAPI</td><td><code>https://pokeapi.co/api/v2/pokemon/pikachu</code></td><td><code>d</code> (one Pokémon)</td></tr>
+<tr><td>Open Library</td><td><code>https://openlibrary.org/search.json?q=the+hobbit</code></td><td><code>d["docs"]</code></td></tr>
+<tr><td>The Met</td><td><code>https://collectionapi.metmuseum.org/public/collection/v1/objects/436535</code></td><td><code>d</code> (one object)</td></tr>
+<tr><td>iTunes Search</td><td><code>https://itunes.apple.com/search?term=taylor+swift&amp;entity=album</code></td><td><code>d["results"]</code></td></tr>
+<tr><td>TVmaze</td><td><code>https://api.tvmaze.com/search/shows?q=the+office</code></td><td><code>d[i]["show"]</code></td></tr>
+<tr><td>TheMealDB</td><td><code>https://www.themealdb.com/api/json/v1/1/search.php?s=Arrabiata</code></td><td><code>d["meals"]</code></td></tr>
+<tr><td>Open Food Facts</td><td><code>https://world.openfoodfacts.org/api/v2/product/737628064502.json</code></td><td><code>d["product"]</code> (one product)</td></tr>
+<tr><td>Jolpica F1</td><td><code>https://api.jolpi.ca/ergast/f1/current/last/results.json</code></td><td><code>d["MRData"]["RaceTable"]["Races"][0]["Results"]</code></td></tr>
+<tr><td>Wikipedia summary</td><td><code>https://en.wikipedia.org/api/rest_v1/page/summary/Babson_College</code></td><td><code>d["extract"]</code> (one page)</td></tr>
+<tr><td>Hacker News item</td><td><code>https://hacker-news.firebaseio.com/v0/item/8863.json</code></td><td><code>d</code> (one item)</td></tr>
+<tr><td>Hugging Face rows</td><td><code>https://datasets-server.huggingface.co/rows?dataset=stanfordnlp/imdb&amp;config=plain_text&amp;split=train&amp;offset=0&amp;length=5</code></td><td><code>d["rows"][i]["row"]</code></td></tr>
+<tr><td>Crossref</td><td><code>https://api.crossref.org/works?query=computational+thinking&amp;rows=5</code></td><td><code>d["message"]["items"]</code></td></tr>
+<tr><td>Nobel Prize</td><td><code>https://api.nobelprize.org/2.1/laureates?limit=5</code></td><td><code>d["laureates"]</code></td></tr>
+<tr><td>Open Trivia DB</td><td><code>https://opentdb.com/api.php?amount=10&amp;category=18</code></td><td><code>d["results"]</code></td></tr>
+<tr><td>Dog CEO</td><td><code>https://dog.ceo/api/breeds/list/all</code></td><td><code>d["message"]</code> (dict of breeds)</td></tr>
+</table>
+
+<p>Change the example URL to fit your project: a different city, search term, year or limit.</p>
+
+<h3>Also available</h3>
+<p><strong>Python libraries (Section 2):</strong> <code>wbgapi</code>, <code>sodapy</code>, <code>geopy</code>, <code>holidays</code>,
+<code>pokebase</code>, <code>wikipedia-api</code>, <code>nba_api</code>, <code>pycountry</code>. Each needs a <code>pip install</code> first.
+<code>holidays</code>, <code>pycountry</code> and <code>nba_api</code>'s player list work offline.</p>
+<p><strong>Sources that need an API key (Section 3):</strong> NASA, FRED, Alpha Vantage, CoinGecko, US Census, College Scorecard,
+Congress.gov, USDA FoodData, OpenWeatherMap, TMDB, OMDb, RAWG, Last.fm, balldontlie, NewsAPI.
+<strong>Avoid these today.</strong> Signing up takes time you don't have. Use one only if you already have the key.</p>
+
+<h2>Step 2 — Prove you can get the data <span class="time">~10 min</span></h2>
+
+<p>Before you design anything, get your data printing in Python. Use the same pattern as the checker:</p>
+
+<pre><code>import requests
+
+EMAIL = "yourname@babson.edu"
+HEADERS = {"User-Agent": "Mozilla/5.0 (OIM3600 student; " + EMAIL + ")"}
+
+url = "https://date.nager.at/api/v3/PublicHolidays/2026/US"
+r = requests.get(url, headers=HEADERS, timeout=20)
+print(r.status_code)        # should be 200
+d = r.json()
+print(type(d))              # dict or list?
+print(d[0])                 # look at ONE item before going further</code></pre>
+
+<div class="warn">
+<strong>Gotchas:</strong>
+<ul>
+<li>SEC EDGAR and Nominatim reject requests that don't send a <code>User-Agent</code> header. Always send <code>HEADERS</code>.</li>
+<li>Nominatim allows one request per second, so don't call it in a fast loop.</li>
+<li>If you see an error, print <code>r.status_code</code> and <code>r.text[:200]</code> before asking for help.</li>
+</ul>
+</div>
+
+<h2>Step 3 — Design before you code <span class="time">~10 min</span></h2>
+
+<p>Answer these in comments at the top of your <code>actions.py</code>:</p>
+<pre><code># 1. What does my app do? (one sentence)
+# 2. What do I know? (what the raw JSON looks like: one item, its keys)
+# 3. What don't I know yet, and how will I find out?
+# 4. What structure will I reshape the data into, and why?
+#    (e.g. dict keyed by holiday name -> dict of date, type, ...)
+# 5. What is the "current item" my select action stores?
+# 6. What does my report show? Write the output by hand for one item.</code></pre>
+
+<p>Question 4 is the important one. In PEMS, <code>load_data.py</code> does not keep the raw JSON. It reshapes the JSON into
+<code>market_data</code>, a structure built for the questions the program needs to answer. Do the same for your data.
+A dict keyed by something the user will select by is usually the right choice.</p>
+
+<h2>Step 4 — Write your <code>menus.json</code> <span class="time">~10 min</span></h2>
+
+<p>Open the <code>menus.json</code> in your PEMS folder and copy its format exactly. Then replace the PEMS menus with your
+two menus:</p>
+<ul>
+<li>Rename the start menu to fit your project (PEMS uses <code>client_management</code>).</li>
+<li>Each menu option either navigates to another menu or calls an action by name.</li>
+<li>Every action name you put in <code>menus.json</code> must exist as a function in <code>actions.py</code>.</li>
+</ul>
+<p>Do not edit the navigation code. If you think you need to, your <code>menus.json</code> probably isn't in the right format.</p>
+
+<h2>Step 5 — Write your actions <span class="time">~20 min</span></h2>
+
+<p>Write them in this order and test each one before starting the next:</p>
+<ol>
+<li><strong>Load.</strong> Fetch the data (Step 2), reshape it (Step 3, question 4) and store it where your other actions can reach it,
+the way PEMS stores <code>market_data</code>.</li>
+<li><strong>Select.</strong> Show the items, let the user pick one, store it as the current item and go to your workspace menu.
+Copy the pattern from <code>select_client</code>.</li>
+<li><strong>Report.</strong> Print something useful about the current item. Check it against the output you wrote by hand in Step 3.</li>
+</ol>
+
+<div class="box">
+<strong>Using AI:</strong> Work in your OIM3600 project. Bring the AI your design from Step 3, not "build me an app."
+You decide the structure, and the AI helps you implement it.
+</div>
+
+<h2>Done when</h2>
+<ul class="check">
+<li>The app starts and shows your start menu.</li>
+<li>Load fetches real data from your source and reshapes it into your structure.</li>
+<li>Select lets you pick an item and moves you into the workspace menu.</li>
+<li>Report shows correct information for the selected item.</li>
+<li>You can go back from the workspace to the start menu.</li>
+<li>The design comments from Step 3 are at the top of <code>actions.py</code>.</li>
+</ul>
+
+</body>
+</html>

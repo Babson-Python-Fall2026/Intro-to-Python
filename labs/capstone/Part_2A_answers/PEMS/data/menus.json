@@ -1,0 +1,77 @@
+{
+    "client_management": {
+        "title": "Client Management Menu",
+        "options": [
+            {
+                "menu_item": "Select Client",
+                "next_menu": "client_workspace",
+                "action":"select_client"
+            },
+            {
+                "menu_item": "Create Client",
+                "next_menu": null,
+                "action": "create_client"
+            }
+        ]
+    },
+    "client_workspace": {
+        "title": "Client Workspace",
+        "options": [
+            {
+                "menu_item": "Transactions",
+                "next_menu": "transactions",
+                "action": null
+            },
+            {
+                "menu_item": "Reports",
+                "next_menu": "reports",
+                "action": null
+            }
+        ]
+    },
+    "transactions": {
+        "title": "Transactions",
+        "options": [
+            {
+                "menu_item": "Contribution",
+                "next_menu": null,
+                "action": "contribution"
+            },
+            {
+                "menu_item": "Withdrawal",
+                "next_menu": null,
+                "action": "withdrawal"
+            },
+            {
+                "menu_item": "buy",
+                "next_menu": null,
+                "action": "buy"
+            },
+            {
+                "menu_item": "sell",
+                "next_menu": null,
+                "action": "sell"
+            },
+            {
+                "menu_item": "advance trade day",
+                "next_menu": null,
+                "action": "adv_trd_day"
+            }
+        ]
+    },
+    "reports": {
+        "title": "Reports",
+        "options": [
+            {
+                "menu_item": "Holdings",
+                "next_menu": null,
+                "action": null
+            },
+            {
+                "menu_item": "Performance",
+                "next_menu": null,
+                "action": null
+            }
+        ]
+    }
+}
