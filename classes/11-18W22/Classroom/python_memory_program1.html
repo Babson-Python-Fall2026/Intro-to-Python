@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Python Runs a Program — A Loop in the Main Program</title>
+<style>
+  :root{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:#22334b;background:#f3f6fb}
+  *{box-sizing:border-box}
+  body{margin:0}
+  main{max-width:1500px;margin:auto;padding:22px 26px 32px}
+  h1{font-size:clamp(26px,2.6vw,36px);letter-spacing:-.02em;color:#17395f;margin:0 0 6px}
+  .subtitle{font-size:16px;color:#5a6d85;line-height:1.5;margin:0 0 14px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{font:750 14px inherit;border:1.5px solid #bfd0e2;background:#fff;color:#3d5973;border-radius:10px;padding:10px 16px;cursor:pointer}
+  .tab[aria-selected="true"]{background:#17395f;border-color:#17395f;color:#fff}
+  .stepnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .stepnav .lbl{font-size:12px;font-weight:800;color:#5a6d85;letter-spacing:.06em;margin-right:4px}
+  .dot{font:700 13px inherit;height:36px;padding:0 13px;border-radius:8px;border:1.5px solid #bfd0e2;background:#fff;color:#3d5973;cursor:pointer}
+  .dot:hover{background:#eef6ff}
+  .dot[aria-current="step"]{background:#1c5589;border-color:#1c5589;color:#fff}
+  .status{background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:12px 16px;display:flex;gap:15px;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:82px}
+  .status-copy{display:flex;align-items:center;gap:13px}
+  .number{display:grid;place-items:center;background:#e3f0fc;color:#20598c;font-weight:850;min-width:38px;height:38px;border-radius:50%}
+  .status h2{font-size:17px;color:#183e66;margin:0 0 3px}
+  .status p{font-size:14.5px;line-height:1.45;margin:0;color:#4b6179}
+  .buttons{display:flex;gap:7px;flex-shrink:0}
+  .move{border:1px solid #aac2d9;background:#fff;color:#25527c;border-radius:9px;padding:9px 13px;font:750 13px inherit;cursor:pointer}
+  .move.primary{background:#1c5589;color:#fff;border-color:#1c5589}
+  .move:disabled{opacity:.36;cursor:not-allowed}
+  button:focus-visible,[data-x]:focus-visible{outline:3px solid #f2b34f;outline-offset:2px}
+
+  .diagram{background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:16px;overflow-x:auto}
+  .scene{position:relative;min-width:1180px;display:grid;grid-template-columns:430px minmax(0,1fr);gap:18px}
+  #links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;overflow:visible}
+  [data-x]{cursor:pointer}
+  .sel{box-shadow:0 0 0 3px #f2b34f !important}
+
+  /* left column */
+  .left{display:flex;flex-direction:column;gap:12px}
+  .editor{background:#1e1e1e;border-radius:10px;overflow:hidden;border:1px solid #333}
+  .ed-tab{background:#252526;color:#fff;font-size:13px;padding:8px 14px;display:flex;gap:8px;align-items:center}
+  .ed-tab .hint{color:#999;font-size:12px;margin-left:auto}
+  .pyicon{color:#e8c547;font-weight:900;font-size:11px}
+  .code{padding:10px 0 14px;font:14px/1.65 Consolas,"Cascadia Code",ui-monospace,monospace;color:#ccc}
+  .ln{display:flex;white-space:pre;padding-right:8px}
+  .ln .g{width:40px;text-align:right;padding-right:14px;color:#858585;flex-shrink:0}
+  .kw{color:#c586c0}.fn{color:#dcdcaa}.str{color:#ce9178}.var{color:#9cdcfe}.num{color:#b5cea8}
+  .terminal{background:#1e1e1e;border-radius:10px;border:1px solid #333;padding:8px 14px 14px;font:13.5px/1.6 Consolas,"Cascadia Code",ui-monospace,monospace;color:#ccc;min-height:120px;white-space:pre-wrap}
+  .thead{font:11px "Segoe UI",sans-serif;letter-spacing:.06em;color:#ccc;border-bottom:1px solid #e7e7e7;display:inline-block;margin-bottom:6px;padding-bottom:2px}
+  .terminal .out{color:#fff}.terminal .typed{color:#9cdcfe}
+  .trace{background:#fff;border:1.5px solid #d5e0eb;border-radius:10px;padding:9px 12px}
+  .trace h4{margin:0 0 7px;font-size:12px;letter-spacing:.06em;color:#4b6179}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;min-height:26px}
+  .chips span{font:700 12.5px ui-monospace,Consolas,monospace;border-radius:6px;padding:3px 8px;background:#f9efce;color:#866420;border:1px solid #e3cf95}
+  .chips span.fnline{background:#e5f1ff;color:#326a9b;border-color:#b7d2ee}
+  .chips span.last{box-shadow:0 0 0 2px #1c5589}
+  .chips span.none{color:#8a9bb0;font:12.5px inherit;background:none;border:none;padding:3px 0}
+  .trace .key{font-size:11.5px;color:#61748b;margin-top:7px}
+
+  /* disk & RAM */
+  .right{display:flex;flex-direction:column;gap:14px}
+  .disk{border:2px solid #dec4ab;background:#fff6ed;border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:16px}
+  .disk h3{margin:0;font-size:18px;color:#85572c}
+  .disk .sub{font-size:12px;color:#8a6a4c}
+  .diskfile{margin-left:auto;margin-right:40px;background:#fff;border:1.5px solid #d9b994;border-radius:9px;padding:8px 12px;min-width:200px}
+  .diskfile code{font-weight:800;color:#6b4520}
+  .diskfile small{display:block;font-size:12px;color:#86684b;margin-top:2px}
+  .ram{border:3px solid #7da7d3;background:#f7fbff;border-radius:16px;padding:0 0 12px;flex:1}
+  .ram-head{padding:8px 14px;background:#dceafa;border-bottom:2px solid #b9d0e7;border-radius:13px 13px 0 0;display:flex;gap:13px;align-items:baseline}
+  .ram-head strong{color:#164b7e;font-size:21px}
+  .ram-head span{font-size:13px;color:#5b7590}
+  .py-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px;margin:12px 12px 0}
+  .py-left{display:flex;flex-direction:column;gap:12px}
+  .zone{border-radius:11px;padding:9px 11px}
+  .zone h4{margin:0 0 2px;font-size:14px;letter-spacing:.04em}
+  .zone .note{font-size:11.5px;color:#61748b;margin-bottom:8px}
+  .stack{background:#edf5ff;border:1.5px solid #bdd4ea}.stack h4{color:#235c91}
+  .cpu{font-size:11.5px;font-weight:800;color:#1c5589;background:#dcebfa;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:8px}
+  .frames{display:flex;flex-direction:column;gap:8px;min-height:230px;justify-content:flex-end}
+  .frame{background:#fff;border:2px solid #80aedb;border-radius:9px;padding:7px 9px}
+  .frame.main{border-color:#d2b46c;background:#fffdf5}
+  .frame-head{display:flex;justify-content:flex-start;gap:6px;font-size:13px;font-weight:800;color:#2d577b;margin-bottom:6px}
+  .frame.main .frame-head{color:#805f23}
+  .chip{padding:2px 8px;border-radius:14px;background:#e5f1ff;color:#326a9b;font-size:10.5px;white-space:nowrap}
+  .frame.main .chip{background:#f9efce;color:#866420}
+  .chip.paused{background:#eceff3;color:#6a7685}
+  .fields{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+  .field{font-size:12.5px;color:#4b6179;border:1.5px solid #d9e2ec;background:#fafcfe;border-radius:7px;padding:4px 9px;width:62%}
+  .field b{color:#22334b}
+  .field.next{border-color:#c9a3d9;background:#fcf8ff}
+  .field.next b{color:#6a3d85;font-size:14px}
+  .localns{border:1.5px dashed #b8cde2;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:7px}
+  .localns .lbl{font-size:11px;font-weight:800;letter-spacing:.05em;color:#4f7aa3}
+  .ns{background:#f6f5ff;border:1.5px solid #c3bce6}.ns h4{color:#6652a2}
+  .ns-entries{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:60px}
+  .name{font:inherit;text-align:left;border-radius:8px;border:1.5px solid #b4cce4;background:#f2f8ff;color:#244d73;padding:4px 10px;width:55%;display:flex;flex-direction:column}
+  .name code{font:750 13.5px ui-monospace,Consolas,monospace}
+  .name small{font-size:11px;color:#647f98}
+  .name.g{border-color:#b5c3e7;background:#fff;color:#584c91}
+  .heap{background:#eff9f3;border:1.5px solid #aed5c0}.heap h4{color:#24704e}
+  .objs{display:flex;flex-direction:column;gap:10px}
+  .obj{border-radius:8px;border:1.5px solid #a9cdb7;background:#fff;color:#236348;padding:6px 10px;width:55%}
+  .obj code{font:750 13.5px ui-monospace,Consolas,monospace}
+  .obj small{display:block;font-size:11px;color:#61826e}
+  .obj.codeobj{width:100%;border-color:#c9a3d9;background:#fcf8ff;color:#6a3d85}
+  .obj.codeobj small{color:#87679a}
+  .obj.range{border-style:dashed}
+  .obj.str{border-color:#e0b98f;color:#8a4b10}
+  .rows{margin-top:6px;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:#5a3a6e}
+  .row{display:flex;gap:10px;padding:1px 6px;border-radius:5px;white-space:pre}
+  .row .n{color:#a58ab5;width:16px;text-align:right}
+  .row.cur{background:#ead9f3;color:#3f1f55;font-weight:700}
+  .empty{font-size:12.5px;color:#7d8fa3;border:1.5px dashed #c9d5e2;border-radius:9px;padding:12px;text-align:center;width:100%}
+  .gone{margin:12px;min-height:500px;display:grid;place-items:center;border:2px dashed #b6c9de;border-radius:12px;color:#567490;font-size:15px;text-align:center;padding:20px;line-height:1.6}
+
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#59738a;margin:12px 2px 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .key-line{width:24px;border-top:3px solid #278e74;display:inline-block}
+  .key-line.io{border-color:#d9822b;border-top-style:dashed}
+  .key-line.exec{border-color:#a36bba}
+  .key-line.loop{border-color:#9aa8b8;border-top-style:dotted}
+  .detail{margin-top:12px;background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:12px 16px;min-height:60px;display:flex;gap:12px;align-items:center}
+  .detail-label{font-weight:850;color:#205c90;font-size:12px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+  #detail-text{color:#425e76;font-size:14.5px;line-height:1.45}
+</style>
+</head>
+<body>
+<main>
+  <h1>How Python Runs a Program: A Loop</h1>
+  <p class="subtitle">Step through what happens in memory after you type <code>python</code> and a file name. Watch the frame's <strong>current line</strong> move through the code, and see what each line does. <strong>Click anything</strong> to see what it is.</p>
+  <div class="stepnav" id="stepnav"></div>
+  <div class="status" aria-live="polite">
+    <div class="status-copy"><div><h2 id="stage-title"></h2><p id="stage-desc"></p></div></div>
+    <div class="buttons"><button class="move" type="button" id="prev">← Back</button><button class="move primary" type="button" id="next">Next →</button></div>
+  </div>
+
+  <section class="diagram">
+    <div class="scene" id="scene">
+      <svg id="links" aria-hidden="true"></svg>
+      <div class="left">
+        <div class="editor" id="editor" data-x="Your source code, saved on disk. Python doesn't run this text directly; it loads it into memory as instructions (the purple box on the heap).">
+          <div class="ed-tab"><span class="pyicon">py</span> <span id="fname"></span><span class="hint">source code</span></div>
+          <div class="code" id="code"></div>
+        </div>
+        <div class="terminal" id="terminal" data-x="The terminal. Typing python and a file name starts Python. Anything the program prints, and anything you type for input(), appears here."><div class="thead">TERMINAL</div><div id="term"></div></div>
+        <div class="trace" id="trace" data-x="The order in which lines have run so far. The outlined one is running now. Loops show up as repeating patterns.">
+          <h4>LINES RUN SO FAR</h4>
+          <div class="chips" id="chips"></div>
+          <div class="key" id="trace-key"></div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="disk">
+          <div><h3>Disk (SSD)</h3><div class="sub">Permanent — survives power off</div></div>
+          <div class="diskfile" id="disk-file" data-x="Your file on disk. Python reads it once, when the program is loaded. It stays on disk after the program ends."><code id="disk-name"></code><small>your saved source code</small></div>
+        </div>
+        <div class="ram">
+          <div class="ram-head"><strong>RAM</strong><span id="ram-sub"></span></div>
+          <div id="ram-body"></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="key-line io"></i> loaded from disk</span>
+      <span><i class="key-line exec"></i> frame's current line</span>
+      <span><i class="key-line"></i> name points to object</span>
+      <span id="legend-loop"><i class="key-line loop"></i> used by the for loop</span>
+    </div>
+  </section>
+  <div class="detail"><span class="detail-label">Click to inspect</span><span id="detail-text"></span></div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PROMPT = 'PS C:\\Users\\you\\oim3600> ';
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  /* ---------- Program 1 ---------- */
+  const prog = (() => {
+    const file = 'sum.py';
+    const source = [
+      '<span class="var">total</span> = <span class="num">0</span>',
+      '<span class="kw">for</span> <span class="var">n</span> <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">6</span>):',
+      '    <span class="var">total</span> = <span class="var">total</span> + <span class="var">n</span>',
+      '<span class="fn">print</span>(<span class="var">total</span>)'
+    ];
+    const plain = ['total = 0','for n in range(1, 6):','    total = total + n','print(total)'];
+    const catalog = {
+      code:{kind:'code', label:'compiled program', sub:'sum.py as instructions', lines:[1,2,3,4],
+            x:'Compiled program: sum.py loaded into memory as instructions Python can run, one row per line. The main frame\'s current-line arrow points to the row that is running.'},
+      range:{kind:'range', label:'range', sub:'range(1, 6) · no name; the loop holds it',
+            x:'range object created by the for line. No name points to it; the for loop keeps hold of it and asks it for the next number each time line 2 runs.'}
+    };
+    const phases = ['Load','Start','Line 1: total = 0','Pass 1','Pass 2','Pass 3','Pass 4','Pass 5','Loop ends','Line 4: print','Exit'];
+    const S = {frames:[], globals:{}, extra:[], term:PROMPT+'python sum.py', trace:[], loading:false, exited:false};
+    const stages = [];
+    const push = (ph,t,d) => stages.push({ph, t, d, ...clone(S)});
+    const I = v => 'i'+v;
+
+    S.extra=['code']; S.loading=true;
+    push(0,'Load', 'You type python sum.py. Python reads sum.py from disk and loads it into memory as instructions it can run: the compiled program on the heap. No line has run yet, so there is no frame.');
+    S.loading=false;
+    S.frames=[{id:'main', label:'Main program frame', code:'code', codeLabel:'compiled program', cur:null}];
+    push(1,'Execution begins', 'Python creates the main program frame at the bottom of the stack. Its code field refers to the compiled program. It is starting: no line has run yet. The CPU always runs the top frame.');
+    S.frames[0].cur=1; S.globals.total=I(0); S.trace.push(1);
+    push(2,'Line 1 runs: total = 0', 'The current line is 1. Python creates the int object 0 and puts the name total in the global namespace, pointing to it.');
+    let total=0;
+    for (let k=1;k<=5;k++){
+      if(k===1) S.extra.push('range');
+      S.frames[0].cur=2; S.globals.n=I(k); S.trace.push(2);
+      push(2+k, `Pass ${k} · Line 2 runs: for n in range(1, 6)`, k===1
+        ? 'The current line is 2. The for line creates a range object and gets its first number, 1. The name n goes in the global namespace and points to 1.'
+        : `The current line is back at 2. The loop asks the range for its next number, ${k}, and n now points to ${k}.`);
+      const prev=total; total+=k;
+      S.frames[0].cur=3; S.globals.total=I(total); S.trace.push(3);
+      push(2+k, `Pass ${k} · Line 3 runs: total = total + n`, k===1
+        ? 'The current line is 3. total + n is 0 + 1 = 1. total now points to the int 1, the same object n points to; Python reuses it rather than making a second 1. Next, the loop jumps back to line 2.'
+        : `The current line is 3. total + n is ${prev} + ${k} = ${total}. Integers can't be changed, so Python makes a new int ${total} and moves total to point at it. Next, the loop jumps back to line 2.`);
+    }
+    S.extra=S.extra.filter(e=>e!=='range'); S.frames[0].cur=2; S.trace.push(2);
+    push(8,'Line 2 runs: the range is used up', 'The current line is 2 again. The for line asks the range for another number, but it has none left. The loop is over, and the range is released. n still points to 5. Next, Python skips past the loop body to line 4.');
+    S.term += '\n<span class="out">15</span>'; S.frames[0].cur=4; S.trace.push(4);
+    push(9,'Line 4 runs: print(total)', 'The current line is 4. print looks up total, finds the int 15, and shows it in the terminal. This is the last line, so the main program is finished.');
+    S.exited=true; S.frames=[]; S.term += '\n'+PROMPT;
+    push(10,'Exit', 'The main frame is popped and Python exits. Its stack, global namespace and heap are all released. Only the output in the terminal and sum.py on disk remain. Running it again starts from scratch.');
+    return {file, source, plain, catalog, stages, phases};
+  })();
+
+  let stage = 0, selected = null, arrows = [];
+  const DEFAULT = 'Click anything to see what it is.';
+  const esc = s => s.replace(/"/g,'&quot;');
+  const objDesc = id => id[0]==='i' ? `the int object ${id.slice(1)}` : `the ${prog.catalog[id].label} object`;
+  const referenced = st => [...new Set(Object.values(st.globals).filter(v=>v[0]==='i'))];
+  const pointersTo = (st,id) => Object.entries(st.globals).filter(([,v])=>v===id).map(([k])=>k);
+
+  $('fname').textContent = prog.file; $('disk-name').textContent = prog.file;
+  $('code').innerHTML = prog.source.map((s,i)=>`<div class="ln"><span class="g">${i+1}</span><span>${s}</span></div>`).join('');
+  $('stepnav').innerHTML = prog.phases.map((p,i)=>`<button class="dot" type="button" data-phase="${i}">${p}</button>`).join('');
+  $('stepnav').querySelectorAll('.dot').forEach(b=>b.addEventListener('click',()=>render(prog.stages.findIndex(s=>s.ph===+b.dataset.phase))));
+  $('trace-key').textContent = 'Notice the pattern 2 3 2 3 …: the current line jumping back is the loop.';
+
+  function render(n){
+    stage = Math.max(0, Math.min(prog.stages.length-1, n)); selected = null;
+    const st = prog.stages[stage];
+    $('stage-title').textContent = st.t;
+    $('stage-desc').textContent = st.d;
+    $('stepnav').querySelectorAll('.dot').forEach(b=> +b.dataset.phase===st.ph ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
+    $('prev').disabled = stage===0;
+    $('next').textContent = stage===prog.stages.length-1 ? '↺ Restart' : 'Next →';
+    $('term').innerHTML = st.term;
+    $('chips').innerHTML = st.trace.length
+      ? st.trace.map((l,i)=>`<span class="${i===st.trace.length-1 && !st.exited?'last':''}">${l}</span>`).join('')
+      : '<span class="none">none yet</span>';
+
+    arrows = [];
+    const body = $('ram-body');
+    if (st.exited){
+      $('ram-sub').textContent = 'Python has exited';
+      body.innerHTML = '<div class="gone">Python has exited.<br>Its call stack, global namespace and heap are gone.<br>Only the terminal output and the file on disk remain.</div>';
+    } else {
+      $('ram-sub').textContent = `Python's memory while ${prog.file} runs`;
+      const frameHTML = st.frames.map(f=>{
+        const curTxt = f.cur==null ? 'starting…' : f.cur;
+        if (f.cur!=null) arrows.push({from:`fr-${f.id}-cur`, to:`row-${f.code}-${f.cur}`, kind:'exec'});
+        return `<div class="frame main" id="fr-${f.id}" data-x="Main program frame: created when execution begins, at the bottom of the stack. It stays until the program ends. Its names go in the global namespace.">
+          <div class="frame-head"><span>${f.label}</span><span class="chip">BOTTOM · running</span></div>
+          <div class="fields">
+            <div class="field" data-x="code: which instructions this frame runs. It refers to the same object for the frame's whole life; it never changes."><span>code:</span> <b>${f.codeLabel}</b></div>
+            <div class="field next" id="fr-${f.id}-cur" data-x="current line: the line this frame is running. When the line finishes, it moves to the next line, or jumps back for a loop. This is the only part of the frame that keeps changing."><span>current line:</span> <b>${curTxt}</b></div>
+          </div></div>`;
+      }).join('');
+      if (st.extra.includes('range')) arrows.push({from:'fr-main', to:'obj-range', kind:'loop'});
+
+      const globalsHTML = Object.keys(st.globals).length
+        ? Object.entries(st.globals).map(([k,v])=>{
+            arrows.push({from:`g-${k}`, to:`obj-${v}`});
+            return `<div class="name g" id="g-${k}" data-x="${esc(`${k} is a global name. It points to ${objDesc(v)}.`)}"><code>${k}</code><small>global name</small></div>`;
+          }).join('')
+        : '<div class="empty">No names yet</div>';
+
+      const curRows = new Set(st.frames.filter(f=>f.cur!=null).map(f=>`${f.code}-${f.cur}`));
+      const objHTML = ['code','range'].filter(o=>st.extra.includes(o)).map(id=>{
+        const o = prog.catalog[id];
+        if (o.kind==='code'){
+          const rows = o.lines.map(l=>`<div class="row ${curRows.has(`${id}-${l}`)?'cur':''}" id="row-${id}-${l}" data-x="${esc(`Line ${l} as an instruction Python can run. When a frame's current line is ${l}, the CPU is running this row.`)}"><span class="n">${l}</span><span>${prog.plain[l-1].trim()}</span></div>`).join('');
+          return `<div class="obj codeobj" id="obj-${id}" data-x="${esc(o.x)}"><code>${o.label}</code><small>${o.sub}</small><div class="rows">${rows}</div></div>`;
+        }
+        return `<div class="obj ${o.kind}" id="obj-${id}" data-x="${esc(o.x)}"><code>${o.label}</code><small>${o.sub}</small></div>`;
+      }).join('') + referenced(st).map(id=>{
+        const v = id.slice(1);
+        const x = `Integer object ${v}. Integers can't be changed, so a calculation like total + n makes a new int object rather than changing an old one. Names pointing here: ${pointersTo(st,id).join(', ')}.`;
+        return `<div class="obj" id="obj-${id}" data-x="${esc(x)}"><code>int</code><small>${v}</small></div>`;
+      }).join('');
+
+      body.innerHTML = `<div class="py-grid">
+        <div class="py-left">
+          <div class="zone stack" id="stack-box" data-x="Call stack: one frame for each call that has not finished. This program makes no function calls, so there is only the main frame.">
+            <h4>CALL STACK</h4>
+            <div class="cpu">CPU runs the top frame's current line</div>
+            <div class="frames">${frameHTML || '<div class="empty">No frames yet — nothing is running</div>'}</div>
+          </div>
+          <div class="zone ns" id="ns-box" data-x="Global namespace: the main program's names. It is actually a dictionary; print(globals()) shows it.">
+            <h4>GLOBAL NAMESPACE</h4>
+            <div class="note">The main program's names</div>
+            <div class="ns-entries">${globalsHTML}</div>
+          </div>
+        </div>
+        <div class="zone heap" id="heap-box" data-x="Heap: where every object lives, including the program's instructions. Names point to objects here.">
+          <h4>HEAP</h4>
+          <div class="note">Every object lives here, including the program's instructions</div>
+          <div class="objs">${objHTML}</div>
+        </div>
+      </div>`;
+      if (st.loading) arrows.push({from:'disk-file', to:'obj-code', kind:'io'});
+    }
+    $('detail-text').textContent = DEFAULT;
+    requestAnimationFrame(drawLinks);
+  }
+
+  const colors = {io:'#d9822b', exec:'#a36bba', ref:'#278e74', loop:'#9aa8b8'};
+  function drawLinks(){
+    const svg = $('links'), box = $('scene').getBoundingClientRect();
+    svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+    svg.innerHTML = '<defs>' + Object.entries(colors).map(([k,c]) =>
+      `<marker id="m-${k}" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="${c}"/></marker>`).join('') + '</defs>';
+    for (const L of arrows){
+      const A = $(L.from), B = $(L.to);
+      if (!A || !B) continue;
+      const a = A.getBoundingClientRect(), b = B.getBoundingClientRect();
+      let x1,y1,x2,y2,d;
+      if (b.left > a.right + 8 || a.left > b.right + 8){
+        const r = b.left > a.right;
+        x1 = (r ? a.right : a.left) - box.left; y1 = (a.top+a.bottom)/2 - box.top;
+        x2 = (r ? b.left : b.right) - box.left; y2 = (b.top+b.bottom)/2 - box.top;
+        const xm = (x1+x2)/2, off = r ? -5 : 5;
+        d = `M${x1},${y1} C${xm},${y1} ${xm},${y2} ${x2+off},${y2}`;
+      } else {
+        const down = b.top > a.bottom;
+        x1 = (a.left+a.right)/2 - box.left; y1 = (down ? a.bottom : a.top) - box.top;
+        x2 = (b.left+b.right)/2 - box.left; y2 = (down ? b.top : b.bottom) - box.top;
+        const ym = (y1+y2)/2, off = down ? -5 : 5;
+        d = `M${x1},${y1} C${x1},${ym} ${x2},${ym} ${x2},${y2+off}`;
+      }
+      const kind = L.kind || 'ref';
+      const strong = selected && (selected===L.from || selected===L.to);
+      const faded = selected && !strong;
+      const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+      p.setAttribute('d', d); p.setAttribute('fill','none');
+      p.setAttribute('stroke', colors[kind]);
+      p.setAttribute('stroke-width', strong ? '3.6' : kind==='exec' ? '2.8' : '2.2');
+      if (kind==='io') p.setAttribute('stroke-dasharray','7 5');
+      if (kind==='loop') p.setAttribute('stroke-dasharray','2 4');
+      p.setAttribute('opacity', faded ? '.15' : '.9');
+      p.setAttribute('marker-end', `url(#m-${kind})`);
+      svg.appendChild(p);
+    }
+  }
+
+  $('scene').addEventListener('click', e => {
+    const el = e.target.closest('[data-x]');
+    document.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
+    if (!el || (el.id && selected===el.id)){ selected=null; $('detail-text').textContent=DEFAULT; drawLinks(); return; }
+    selected = el.id || null;
+    el.classList.add('sel');
+    if (selected) arrows.forEach(L=>{ if (L.from===selected||L.to===selected){ $(L.from)?.classList.add('sel'); $(L.to)?.classList.add('sel'); }});
+    $('detail-text').textContent = el.dataset.x;
+    drawLinks();
+  });
+  $('prev').addEventListener('click', () => render(stage-1));
+  $('next').addEventListener('click', () => render(stage===prog.stages.length-1 ? 0 : stage+1));
+  document.addEventListener('keydown', e => {
+    if (e.key==='ArrowRight'){ e.preventDefault(); render((stage+1)%prog.stages.length); }
+    if (e.key==='ArrowLeft'){ e.preventDefault(); render(stage-1); }
+  });
+  window.addEventListener('resize', () => requestAnimationFrame(drawLinks));
+  render(0);
+})();
+</script>
+</body>
+</html>

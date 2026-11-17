@@ -1,0 +1,23 @@
+{
+  "start": {
+    "title": "Bike Portal",
+    "options": [
+      {"menu_item": "Find a Bike", "next_menu": "find_bike", "action": null},
+      {"menu_item": "Plan a Trip", "next_menu": "plan_trip", "action": null}
+    ]
+  },
+  "find_bike": {
+    "title": "Find a Bike",
+    "options": [
+      {"menu_item": "Nearest Bike", "next_menu": null, "action": "nearest_bike"},
+      {"menu_item": "Nearest Electric Bike", "next_menu": null, "action": "nearest_ebike"}
+    ]
+  },
+  "plan_trip": {
+    "title": "Plan a Trip",
+    "options": [
+      {"menu_item": "Find Return Station", "next_menu": null, "action": null},
+      {"menu_item": "Estimate Distance", "next_menu": null, "action": null}
+    ]
+  }
+}

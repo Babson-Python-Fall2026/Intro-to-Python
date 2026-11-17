@@ -1,0 +1,23 @@
+{
+    "start": {
+        "title": "Geometry Calculator",
+        "options": [
+            {"menu_item": "Calculate Area", "next_menu": "area", "action": null},
+            {"menu_item": "Calculate Perimeter", "next_menu": "perimeter", "action": null}
+        ]
+    },
+    "area": {
+        "title": "Calculate Area",
+        "options": [
+            {"menu_item": "Rectangle", "next_menu": null, "action": "rectangle_area"},
+            {"menu_item": "Circle", "next_menu": null, "action": "circle_area"}
+        ]
+    },
+    "perimeter": {
+        "title": "Calculate Perimeter",
+        "options": [
+            {"menu_item": "Rectangle", "next_menu": null, "action": "rectangle_perimeter"},
+            {"menu_item": "Circle", "next_menu": null, "action": "circle_perimeter"}
+        ]
+    }
+}
