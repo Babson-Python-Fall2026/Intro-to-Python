@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Python Runs a Program — Recursion and the Call Stack</title>
+<style>
+  :root{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;color:#22334b;background:#f3f6fb}
+  *{box-sizing:border-box}
+  body{margin:0}
+  main{max-width:1500px;margin:auto;padding:22px 26px 32px}
+  h1{font-size:clamp(26px,2.6vw,36px);letter-spacing:-.02em;color:#17395f;margin:0 0 6px}
+  .subtitle{font-size:16px;color:#5a6d85;line-height:1.5;margin:0 0 14px}
+  .stepnav{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;align-items:flex-start}
+  .group{display:flex;flex-direction:column;gap:5px}
+  .group .glabel{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#5a6d85}
+  .group .btns{display:flex;gap:5px;flex-wrap:wrap}
+  .dot{font:700 13px inherit;height:36px;padding:0 12px;border-radius:8px;border:1.5px solid #bfd0e2;background:#fff;color:#3d5973;cursor:pointer}
+  .dot:hover{background:#eef6ff}
+  .dot[aria-current="step"]{background:#1c5589;border-color:#1c5589;color:#fff}
+  .status{background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:12px 16px;display:flex;gap:15px;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:82px}
+  .status h2{font-size:17px;color:#183e66;margin:0 0 3px}
+  .status p{font-size:14.5px;line-height:1.45;margin:0;color:#4b6179}
+  .buttons{display:flex;gap:7px;flex-shrink:0}
+  .move{border:1px solid #aac2d9;background:#fff;color:#25527c;border-radius:9px;padding:9px 13px;font:750 13px inherit;cursor:pointer}
+  .move.primary{background:#1c5589;color:#fff;border-color:#1c5589}
+  .move:disabled{opacity:.36;cursor:not-allowed}
+  button:focus-visible,[data-x]:focus-visible{outline:3px solid #f2b34f;outline-offset:2px}
+
+  .diagram{background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:16px;overflow-x:auto}
+  .scene{position:relative;min-width:1100px;display:grid;grid-template-columns:430px minmax(0,1fr);gap:18px}
+  #links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;overflow:visible}
+  [data-x]{cursor:pointer}
+  .sel{box-shadow:0 0 0 3px #f2b34f !important}
+
+  .left{display:flex;flex-direction:column;gap:12px}
+  .editor{background:#1e1e1e;border-radius:10px;overflow:hidden;border:1px solid #333}
+  .ed-tab{background:#252526;color:#fff;font-size:13px;padding:8px 14px;display:flex;gap:8px;align-items:center}
+  .ed-tab .hint{color:#999;font-size:12px;margin-left:auto}
+  .pyicon{color:#e8c547;font-weight:900;font-size:11px}
+  .code{padding:10px 0 14px;font:14px/1.65 Consolas,"Cascadia Code",ui-monospace,monospace;color:#ccc}
+  .ln{display:flex;white-space:pre;padding-right:8px}
+  .ln .g{width:40px;text-align:right;padding-right:14px;color:#858585;flex-shrink:0}
+  .ln.cur{background:#264f78}
+  .kw{color:#c586c0}.fn{color:#dcdcaa}.var{color:#9cdcfe}.num{color:#b5cea8}
+  .terminal{background:#1e1e1e;border-radius:10px;border:1px solid #333;padding:8px 14px 14px;font:13.5px/1.6 Consolas,"Cascadia Code",ui-monospace,monospace;color:#ccc;min-height:110px;white-space:pre-wrap}
+  .thead{font:11px "Segoe UI",sans-serif;letter-spacing:.06em;color:#ccc;border-bottom:1px solid #e7e7e7;display:inline-block;margin-bottom:6px;padding-bottom:2px}
+  .terminal .out{color:#fff}
+  .depth{background:#fff;border:1.5px solid #d5e0eb;border-radius:10px;padding:12px 14px}
+  .depth h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;color:#4b6179}
+  .depth .big{font-size:30px;font-weight:850;color:#1c5589}
+  .depth .bar{display:flex;gap:4px;margin-top:8px}
+  .depth .bar i{width:28px;height:12px;border-radius:3px;background:#e4ebf3;display:block}
+  .depth .bar i.on{background:#80aedb}
+  .depth .bar i.on.main{background:#d2b46c}
+  .depth .note{font-size:12px;color:#61748b;margin-top:8px;line-height:1.4}
+
+  .ram{border:3px solid #7da7d3;background:#f7fbff;border-radius:16px;padding:0 0 12px}
+  .ram-head{padding:8px 14px;background:#dceafa;border-bottom:2px solid #b9d0e7;border-radius:13px 13px 0 0;display:flex;gap:13px;align-items:baseline}
+  .ram-head strong{color:#164b7e;font-size:21px}
+  .ram-head span{font-size:13px;color:#5b7590}
+  .stack{margin:12px;background:#edf5ff;border:1.5px solid #bdd4ea;border-radius:11px;padding:10px 12px}
+  .stack h4{margin:0 0 2px;font-size:14px;letter-spacing:.04em;color:#235c91}
+  .cpu{font-size:11.5px;font-weight:800;color:#1c5589;background:#dcebfa;border-radius:6px;padding:3px 8px;display:inline-block;margin:4px 0 10px}
+  .frames{display:flex;flex-direction:column;gap:8px;min-height:560px;justify-content:flex-end;padding-right:70px}
+  .frames::before{content:"";}
+  .frame{width:calc(100% - 150px);flex-shrink:0;background:#fff;border:2px solid #80aedb;border-radius:9px;padding:7px 10px;display:grid;grid-template-columns:150px 1fr 1.3fr;gap:10px;align-items:center}
+  .frame.main{border-color:#d2b46c;background:#fffdf5}
+  .frame.top{box-shadow:0 0 0 3px #a9cdeb}
+  .frame.ghost{opacity:.45;border-style:dashed;background:#f8fbff}
+  .fname{font-size:13.5px;font-weight:800;color:#2d577b;display:flex;flex-direction:column;gap:4px}
+  .frame.main .fname{color:#805f23}
+  .chip{padding:2px 8px;border-radius:14px;background:#e5f1ff;color:#326a9b;font-size:10.5px;white-space:nowrap;align-self:flex-start;font-weight:800}
+  .frame.main .chip{background:#f9efce;color:#866420}
+  .chip.paused{background:#eceff3;color:#6a7685}
+  .cell{white-space:nowrap;font-size:12.5px;color:#4b6179;border:1.5px solid #d9e2ec;background:#fafcfe;border-radius:7px;padding:5px 9px}
+  .cell b{color:#22334b;font-size:14px}
+  .cell.local{border-style:dashed;border-color:#b8cde2}
+  .cell.local code{font:750 14px ui-monospace,Consolas,monospace;color:#244d73}
+  .cell.line b{color:#6a3d85}
+  .work{font:13.5px ui-monospace,Consolas,monospace;border-radius:7px;padding:6px 10px;border:1.5px solid #c9d5e2;background:#fff;color:#22334b}
+  .work .tag{display:inline-block;font:800 10.5px Inter,"Segoe UI",sans-serif;padding:2px 7px;border-radius:12px;margin-left:6px;vertical-align:1px}
+  .work.waiting .tag{background:#fff1d6;color:#9b651a}
+  .work.done{border-color:#7cc3a4;background:#f0faf5}
+  .work.done .tag{background:#d6f0e3;color:#1f6b4b}
+  .work.base{border-color:#c9a3d9;background:#fcf8ff}
+  .work.base .tag{background:#ead9f3;color:#6a3d85}
+  .sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:#59738a;margin:12px 2px 0}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:16px;height:12px;border-radius:3px;display:inline-block;border:1.5px solid}
+  .detail{margin-top:12px;background:#fff;border:1px solid #d5e0eb;border-radius:14px;padding:12px 16px;min-height:60px;display:flex;gap:12px;align-items:center}
+  .detail-label{font-weight:850;color:#205c90;font-size:12px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+  #detail-text{color:#425e76;font-size:14.5px;line-height:1.45}
+</style>
+</head>
+<body>
+<main>
+  <h1>How Python Runs a Program: Recursion</h1>
+  <p class="subtitle">The same problem as before, adding 1 through 5, but solved by a function that calls itself. Walk <strong>up</strong> the stack as each call pushes a frame, then walk back <strong>down</strong> as each frame returns. <strong>Click anything</strong> to see what it is.</p>
+
+  <nav class="stepnav" id="stepnav"></nav>
+  <div class="status" aria-live="polite">
+    <div><h2 id="stage-title"></h2><p id="stage-desc"></p></div>
+    <div class="buttons"><button class="move" type="button" id="prev">← Back</button><button class="move primary" type="button" id="next">Next →</button></div>
+  </div>
+
+  <section class="diagram">
+    <div class="scene" id="scene">
+      <svg id="links" aria-hidden="true"></svg>
+      <div class="left">
+        <div class="editor" data-x="The source code. The highlighted line is the one the top frame is running.">
+          <div class="ed-tab"><span class="pyicon">py</span> recursion.py<span class="hint">highlight = top frame's current line</span></div>
+          <div class="code" id="code"></div>
+        </div>
+        <div class="terminal" data-x="The terminal. The result is printed at the very end, after every frame has returned."><div class="thead">TERMINAL</div><div id="term"></div></div>
+        <div class="depth" data-x="How many frames are on the stack right now. Each call adds one; each return removes one. With no base case, this would keep growing until Python stops with a RecursionError.">
+          <h4>FRAMES ON THE STACK</h4>
+          <div class="big" id="depth-num"></div>
+          <div class="bar" id="depth-bar"></div>
+          <div class="note">Each call adds a frame. Each return removes one.</div>
+        </div>
+      </div>
+
+      <div class="ram">
+        <div class="ram-head"><strong>RAM</strong><span>The call stack only. (Objects and the heap work exactly as in Programs 1 and 2.)</span></div>
+        <div class="stack" data-x="Call stack: one frame per call that has not finished. Here the same function has several frames at once, each with its own n and its own unfinished work.">
+          <h4>CALL STACK</h4>
+          <div class="cpu">CPU runs the top frame's current line</div>
+          <div class="frames" id="frames"></div>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#fff1d6;border-color:#e3c27d"></i> waiting for a call to return</span>
+      <span><i class="sw" style="background:#fcf8ff;border-color:#c9a3d9"></i> base case: no further call</span>
+      <span><i class="sw" style="background:#f0faf5;border-color:#7cc3a4"></i> work finished</span>
+      <span><svg width="26" height="10"><path d="M2 5 H20" stroke="#278e74" stroke-width="2.5"/><path d="M18 1 L24 5 L18 9Z" fill="#278e74"/></svg> value handed back by return</span>
+    </div>
+  </section>
+  <div class="detail"><span class="detail-label">Click to inspect</span><span id="detail-text"></span></div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const PROMPT = 'PS C:\\Users\\you\\oim3600> ';
+  const source = [
+    '<span class="kw">def</span> <span class="fn">sum_to</span>(<span class="var">n</span>):',
+    '    <span class="kw">if</span> <span class="var">n</span> == <span class="num">1</span>:',
+    '        <span class="kw">return</span> <span class="num">1</span>',
+    '    <span class="kw">return</span> <span class="var">n</span> + <span class="fn">sum_to</span>(<span class="var">n</span> - <span class="num">1</span>)',
+    ' ',
+    '<span class="var">result</span> = <span class="fn">sum_to</span>(<span class="num">5</span>)',
+    '<span class="fn">print</span>(<span class="var">result</span>)'
+  ];
+  $('code').innerHTML = source.map((s,i)=>`<div class="ln"><span class="g">${i+1}</span><span>${s}</span></div>`).join('');
+
+  /* frame: {n (null = main), line, paused, work:{text, state:'waiting'|'done'|'base'|null, tag}} */
+  const sumTo = k => k*(k+1)/2;
+  const stages = [];
+  const groups = [
+    {label:'WALK UP THE STACK (CALLS)', items:[]},
+    {label:'TURN', items:[]},
+    {label:'WALK DOWN THE STACK (RETURNS)', items:[]},
+    {label:'FINISH', items:[]}
+  ];
+  const add = (g, btn, st) => { groups[g].items.push({btn, idx:stages.length}); stages.push(st); };
+  const mainWaiting = {n:null, line:6, paused:true, work:{text:'result = sum_to(5)', state:'waiting', tag:'waiting…'}};
+
+  // calls
+  for (let k=5;k>=1;k--){
+    const frames = [mainWaiting];
+    for (let j=5;j>k;j--) frames.push({n:j, line:4, paused:true, work:{text:`${j} + sum_to(${j-1})`, state:'waiting', tag:'waiting…'}});
+    frames.push({n:k, line:null, paused:false, work:null});
+    const title = k===5 ? 'Line 6: call sum_to(5)' : `sum_to(${k+1}) calls sum_to(${k})`;
+    const desc = k===5
+      ? 'The main program runs line 6 and calls sum_to(5). A new frame is pushed with its own local n = 5. The main frame pauses: it can\'t finish line 6 until it gets a value back.'
+      : `In the sum_to(${k+1}) frame, n is ${k+1}, so the if on line 2 is false and line 4 runs: ${k+1} + sum_to(${k}). Before it can add, it needs the value of sum_to(${k}), so it calls it and pauses. A new frame is pushed on top with its own n = ${k}. ${k===1?'The stack is now at its tallest.':'Same function, new frame, new n.'}`;
+    add(0, `sum_to(${k})`, {t:title, d:desc, frames, ghost:null, ret:null, term:PROMPT+'python recursion.py'});
+  }
+  // base case
+  {
+    const frames = [mainWaiting];
+    for (let j=5;j>1;j--) frames.push({n:j, line:4, paused:true, work:{text:`${j} + sum_to(${j-1})`, state:'waiting', tag:'waiting…'}});
+    frames.push({n:1, line:3, paused:false, work:{text:'n == 1, so return 1', state:'base', tag:'base case'}});
+    add(1, 'n == 1: return 1', {t:'Base case: sum_to(1) returns 1', d:'In the top frame, n is 1, so the if on line 2 is true and line 3 runs: return 1. This frame makes no further call. The stack stops growing; now the frames finish, one at a time, from the top down.', frames, ghost:null, ret:null, term:PROMPT+'python recursion.py'});
+  }
+  // returns
+  for (let k=1;k<=5;k++){
+    const v = sumTo(k);
+    const frames = [];
+    if (k<5) frames.push(mainWaiting); else frames.push({n:null, line:6, paused:false, work:{text:`result = ${v}`, state:'done', tag:'done'}});
+    for (let j=5;j>k+1;j--) frames.push({n:j, line:4, paused:true, work:{text:`${j} + sum_to(${j-1})`, state:'waiting', tag:'waiting…'}});
+    if (k<5) frames.push({n:k+1, line:4, paused:false, work:{text:`${k+1} + ${v} = ${sumTo(k+1)}`, state:'done', tag:`returns ${sumTo(k+1)}`}});
+    const receiver = k<5 ? `sum_to(${k+1})` : 'the main program';
+    const desc = k<5
+      ? `sum_to(${k}) returns ${v}. Its frame is popped, and its n disappears with it. The value ${v} goes back to the frame below, sum_to(${k+1}), which was waiting on line 4. It can now finish its addition: ${k+1} + ${v} = ${sumTo(k+1)}.`
+      : `sum_to(5) returns 15. Its frame is popped. The value 15 goes back to the main program, which was waiting on line 6. It finishes the line: result = 15. Only the main frame is left.`;
+    add(2, `sum_to(${k}) → ${v}`, {t:`sum_to(${k}) returns ${v} to ${receiver}`, d:desc, frames, ghost:{n:k, value:v}, ret:v, term:PROMPT+'python recursion.py'});
+  }
+  add(3, 'Line 7: print', {t:'Line 7: print(result)', d:'The main program runs line 7 and prints 15. Every sum_to frame has come and gone, but each one did one small piece of the work: 1, then 2 + 1, then 3 + 3, then 4 + 6, then 5 + 10.',
+    frames:[{n:null, line:7, paused:false, work:{text:'print(result)', state:'done', tag:'prints 15'}}], ghost:null, ret:null, term:PROMPT+'python recursion.py\n<span class="out">15</span>\n'+PROMPT});
+
+  // nav
+  $('stepnav').innerHTML = groups.map(g=>`<div class="group"><span class="glabel">${g.label}</span><div class="btns">${g.items.map(it=>`<button class="dot" type="button" data-step="${it.idx}">${it.btn}</button>`).join('')}</div></div>`).join('');
+  $('stepnav').querySelectorAll('.dot').forEach(b=>b.addEventListener('click',()=>render(+b.dataset.step)));
+
+  let stage=0, arrows=[], retArrow=null;
+  const STEP = 30;
+  const DEFAULT = 'Click anything to see what it is.';
+  const esc = s => s.replace(/"/g,'&quot;');
+
+  function frameHTML(f, isTop, i){
+    const isMain = f.n===null;
+    const name = isMain ? 'Main program frame' : `sum_to(${f.n}) frame`;
+    const chip = isMain ? (f.paused?'<span class="chip paused">BOTTOM · paused</span>':'<span class="chip">BOTTOM · running</span>')
+                        : (isTop?'<span class="chip">TOP · running</span>':'<span class="chip paused">paused</span>');
+    const local = isMain
+      ? `<div class="cell" data-x="The main program's names live in the global namespace, not in a frame. result gets its value only when sum_to(5) returns."><span>global:</span> <b>${f.work && f.work.state==='done' && !f.paused ? 'result = 15' : 'result = ?'}</b></div>`
+      : `<div class="cell local" data-x="${esc(`Local namespace of this call: n = ${f.n}. Each sum_to frame has its own n, so the five values don't interfere with each other.`)}"><span>local:</span> <code>n = ${f.n}</code></div>`;
+    const lineTxt = f.line==null ? 'starting…' : f.line;
+    const line = `<div class="cell line" data-x="current line: where this frame is in its code. Paused frames all sit on the line that made the call, waiting for a value back."><span>current line:</span> <b>${lineTxt}</b></div>`;
+    const workX = !f.work ? '' : f.work.state==='waiting'
+      ? 'Unfinished work. This frame started the addition but needs the value of the call it made. It keeps its place until that call returns.'
+      : f.work.state==='base' ? 'The base case: the answer is known directly, with no further call. Without it, the calls would never stop.'
+      : 'The work is finished: the frame has the value it was waiting for and can return.';
+    const work = f.work ? `<div class="work ${f.work.state}" id="work-${i}" data-x="${esc(workX)}">${f.work.text}<span class="tag">${f.work.tag}</span></div>`
+                        : `<div class="work" data-x="This frame has just been pushed; none of its lines have run yet.">—<span class="tag" style="background:#eef2f6;color:#6a7685">just pushed</span></div>`;
+    const fx = isMain ? 'Main program frame: at the bottom of the stack for the whole run.'
+                      : `sum_to(${f.n}) frame: one call to sum_to, with its own n, its own current line and its own unfinished work. It is popped when this call returns.`;
+    return `<div class="frame ${isMain?'main':''} ${isTop?'top':''}" id="frame-${i}" style="margin-left:${i*STEP}px" data-x="${esc(fx)}">
+      <div class="fname"><span>${name}</span>${chip}</div>
+      <div class="sub">${local}${line}</div>
+      ${work}</div>`;
+  }
+
+  function render(n){
+    stage = Math.max(0, Math.min(stages.length-1, n));
+    const st = stages[stage];
+    $('stage-title').textContent = st.t;
+    $('stage-desc').textContent = st.d;
+    $('stepnav').querySelectorAll('.dot').forEach(b=> +b.dataset.step===stage ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
+    $('prev').disabled = stage===0;
+    $('next').textContent = stage===stages.length-1 ? '↺ Restart' : 'Next →';
+    $('term').innerHTML = st.term;
+
+    const top = st.frames[st.frames.length-1];
+    document.querySelectorAll('.code .ln').forEach((ln,i)=>ln.classList.toggle('cur', top.line===i+1));
+
+    const count = st.frames.length;
+    $('depth-num').textContent = count;
+    $('depth-bar').innerHTML = Array.from({length:6},(_,i)=>`<i class="${i<count?'on':''} ${i===0?'main':''}"></i>`).join('');
+
+    let html = st.frames.map((f,i)=>frameHTML(f, i===count-1, i)).reverse().join('');
+    if (st.ghost){
+      html = `<div class="frame ghost" id="frame-ghost" style="margin-left:${count*STEP}px" data-x="This frame has just been popped. Its n is gone; only the value it returned survives, handed to the frame below.">
+        <div class="fname"><span>sum_to(${st.ghost.n}) frame</span><span class="chip paused">POPPED</span></div>
+        <div class="sub"><div class="cell local"><span>local:</span> <code>n = ${st.ghost.n}</code></div><div class="cell line"><span>returned:</span> <b>${st.ghost.value}</b></div></div>
+        <div class="work">return ${st.ghost.value}</div></div>` + html;
+    }
+    $('frames').innerHTML = html;
+    retArrow = st.ghost ? {from:'frame-ghost', to:`work-${count-1}`, value:st.ret} : null;
+    $('detail-text').textContent = DEFAULT;
+    requestAnimationFrame(drawLinks);
+  }
+
+  function drawLinks(){
+    const svg=$('links'), box=$('scene').getBoundingClientRect();
+    svg.setAttribute('viewBox',`0 0 ${box.width} ${box.height}`);
+    svg.innerHTML = '<defs><marker id="m-ret" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#278e74"/></marker></defs>';
+    if (!retArrow) return;
+    const A=$(retArrow.from), B=$(retArrow.to); if(!A||!B) return;
+    const a=A.getBoundingClientRect(), b=B.getBoundingClientRect();
+    const x1=a.right-box.left, y1=(a.top+a.bottom)/2-box.top;
+    const x2=b.right-box.left+6, y2=(b.top+b.bottom)/2-box.top;
+    const cx=Math.max(x1,x2)+80;
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',`M${x1},${y1} C${cx},${y1} ${cx},${y2} ${x2},${y2}`);
+    p.setAttribute('fill','none'); p.setAttribute('stroke','#278e74'); p.setAttribute('stroke-width','3');
+    p.setAttribute('marker-end','url(#m-ret)');
+    svg.appendChild(p);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',cx-14); t.setAttribute('y',(y1+y2)/2+5);
+    t.setAttribute('font-size','15'); t.setAttribute('font-weight','800'); t.setAttribute('fill','#1f6b4b');
+    t.setAttribute('font-family','ui-monospace,Consolas,monospace');
+    t.textContent=`↩ ${retArrow.value}`;
+    svg.appendChild(t);
+  }
+
+  $('scene').addEventListener('click', e => {
+    const el = e.target.closest('[data-x]');
+    document.querySelectorAll('.sel').forEach(n=>n.classList.remove('sel'));
+    if (!el){ $('detail-text').textContent=DEFAULT; return; }
+    el.classList.add('sel');
+    $('detail-text').textContent = el.dataset.x;
+  });
+  $('prev').addEventListener('click', () => render(stage-1));
+  $('next').addEventListener('click', () => render(stage===stages.length-1 ? 0 : stage+1));
+  document.addEventListener('keydown', e => {
+    if (e.key==='ArrowRight'){ e.preventDefault(); render((stage+1)%stages.length); }
+    if (e.key==='ArrowLeft'){ e.preventDefault(); render(stage-1); }
+  });
+  window.addEventListener('resize', () => requestAnimationFrame(drawLinks));
+  render(0);
+})();
+</script>
+</body>
+</html>
