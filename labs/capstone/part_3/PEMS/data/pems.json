@@ -1,0 +1,25 @@
+{
+  "RSS": {
+    "clients": [
+      {
+        "name": "David Morton",
+        "email": "dmorton@gmail.com",
+        "phone": "482-0746",
+        "transactions": [
+          {
+            "trans_id": 1,
+            "trd_day": 1,
+            "trans_type": "CONTRIBUTION",
+            "ticker": "$$$$",
+            "shares": 100000.0,
+            "cps": 1.0,
+            "tot_cst": 100000.0,
+            "div_amnt": 0,
+            "shares_before": 1,
+            "shares_after": 1
+          }          
+        ]
+      }
+    ]
+  }
+}

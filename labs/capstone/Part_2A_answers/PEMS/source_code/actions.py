@@ -229,7 +229,7 @@ def buy(state):
             shares = int(shares)
             if shares <= 0:
                 txt = 'Enter a positive number of shares: '
-            elif round(shares * price, 2) > state['holdings'][trd_day]['$$$$']['shares']:
+            elif round(shares * price, 2) > round(state['holdings'][trd_day]['$$$$']['shares'], 2):
                 print("You don't have enough cash!!")
                 pause(2)
                 clear()

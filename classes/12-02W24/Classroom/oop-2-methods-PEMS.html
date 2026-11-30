@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OIM 3600 | OOP 2: Instance methods</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #17252d;
+      --muted: #465961;
+      --paper: #ffffff;
+      --surface: #f3f6f7;
+      --line: #cad5da;
+      --accent: #15596a;
+      --focus: #084a96;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--text);
+      font: 1.125rem/1.6 system-ui, sans-serif;
+    }
+
+    .page {
+      max-width: 56rem;
+      margin-inline: auto;
+      padding: 2rem clamp(0.875rem, 4vw, 2.5rem) 4rem;
+    }
+
+    header { margin-bottom: 1.5rem; }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+      margin: 0 0 0.4rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    nav {
+      padding-block: 0.8rem;
+      border-block: 1px solid var(--line);
+      font-size: 0.95rem;
+    }
+
+    nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    a { color: var(--accent); text-underline-offset: 0.17em; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    section { margin-top: 2.55rem; scroll-margin-top: 1rem; }
+
+    h2 {
+      font-size: clamp(1.4rem, 3vw, 1.8rem);
+      line-height: 1.3;
+      margin: 0 0 0.7rem;
+    }
+
+    p { margin: 0 0 0.9rem; }
+
+    ul.points { margin: 0 0 0.9rem; padding-inline-start: 1.3rem; }
+    ul.points li { margin-bottom: 0.35rem; }
+
+    code {
+      font-family: var(--mono);
+      color: #173c49;
+      background: var(--surface);
+      border-radius: 0.22em;
+      padding: 0.06em 0.25em;
+      font-size: 0.9em;
+    }
+
+    .code-example {
+      margin: 0.9rem 0 1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: var(--surface);
+    }
+
+    pre {
+      color: var(--text);
+      margin: 0;
+      padding: 0.7rem 0.9rem;
+      overflow-x: auto;
+      font: 0.98rem/1.55 var(--mono);
+      tab-size: 4;
+    }
+
+    pre code {
+      color: inherit;
+      background: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .code-tools {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      padding: 0.35rem 0.55rem 0;
+    }
+
+    .code-tools span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .code-tools button {
+      min-height: 2rem;
+      border: 1px solid #789099;
+      border-radius: 0.35rem;
+      padding: 0.15rem 0.6rem;
+      background: var(--paper);
+      color: var(--accent);
+      font: 600 0.85rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .code-tools button:hover { background: #e3edf0; }
+
+    .table-wrap { overflow-x: auto; margin: 0.9rem 0 1rem; }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 1rem;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 0.45rem 0.7rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th { color: var(--muted); font-weight: 600; }
+
+    details { margin: 0.6rem 0 1rem; }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    details p { margin: 0.45rem 0 0; }
+
+    .goal { margin-top: 1.3rem; }
+
+    h3 { font-size: 1.15rem; margin: 1.6rem 0 0.5rem; }
+    .output-label { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+    .code-example.output { background: var(--paper); margin-top: 0; }
+
+    .try {
+      border-inline-start: 3px solid var(--accent);
+      padding-inline-start: 0.9rem;
+    }
+
+    @media print {
+      body { font-size: 11pt; }
+      .page { max-width: none; padding: 0; }
+      nav, .code-tools { display: none; }
+      h2 { break-after: avoid; }
+      pre { white-space: pre-wrap; }
+      .code-example, table { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <p>OIM 3600 · Object-oriented programming · Class 2 of 4</p>
+      <h1>Instance methods</h1>
+    </header>
+
+    <nav aria-label="On this page">
+      <ul>
+        <li><a href="#pems">The PEMS buy</a></li>
+        <li><a href="#method">Move the buy into a method</a></li>
+        <li><a href="#get-set">Guard a value with methods</a></li>
+        <li><a href="#property">Enforce the rule with <code>@property</code></a></li>
+        <li><a href="#why">Why <code>@property</code> and <code>@points.setter</code>?</a></li>
+        <li><a href="#interface">Pick the interface</a></li>
+        <li><a href="#str">Choose what <code>print</code> shows</a></li>
+        <li><a href="#together">Put it together</a></li>
+        <li><a href="#review">Look back</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <p class="goal">Each object made from a class is an <strong>instance</strong> of that class. In Class 1, <code>cvx = Position("CVX", 10, 1565.50)</code> made one instance of <code>Position</code>. An <strong>instance method</strong> is a function defined in a class that works on an instance. Today we’ll move the PEMS buy into an instance method. Then we’ll take steps to protect an object’s data, ending with Python enforcing a rule for us.</p>
+
+      <section id="pems">
+        <h2>1. Start with the PEMS buy</h2>
+        <p>In PEMS, holdings are stored by trading day and then by ticker. Each position is a dictionary with two keys, <code>shares</code> and <code>total_cost</code>. PEMS uses <code>"$$$$"</code> for cash. A buy is a function that finds one position and updates both values.</p>
+        <div class="code-example" data-copy>
+          <pre><code>def buy(state, trd_day, ticker, transaction):
+    position = state["holdings"][trd_day][ticker]
+    position["shares"] += transaction["shares"]
+    position["total_cost"] += transaction["shares"] * transaction["cps"]
+
+
+state = {
+    "holdings": {
+        2: {
+            "$$$$": {"shares": 8434.50, "total_cost": 8434.50},
+            "CVX": {"shares": 10, "total_cost": 1565.50},
+        },
+    },
+}
+
+buy(state, 2, "CVX", {"shares": 5, "cps": 160.0})
+print(state["holdings"][2]["CVX"])
+
+state["holdings"][2]["CVX"]["shares"] = 20
+print(state["holdings"][2]["CVX"])</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>{'shares': 15, 'total_cost': 2365.5}
+{'shares': 20, 'total_cost': 2365.5}</code></pre>
+        </div>
+        <p>The first print shows the buy working. 10 shares plus 5 is 15, and $1,565.50 plus 5 × $160 is $2,365.50.</p>
+        <p>The second print shows the problem. The buy rule lives in one function, but nothing makes the rest of the program use it. The line <code>state["holdings"][2]["CVX"]["shares"] = 20</code> changed the shares without changing the cost. Python ran it, and now the position shows 20 shares with the cost of 15.</p>
+      </section>
+
+      <section id="method">
+        <h2>2. Move the buy into a method</h2>
+        <p>First, we’ll do exactly what PEMS does, with the buy written as an instance method on <code>Position</code>. This example makes two positions and records one purchase.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker
+        self.shares = shares
+        self.total_cost = total_cost
+
+    def record_purchase(self, shares, cps):
+        self.shares += shares
+        self.total_cost += shares * cps
+
+
+cvx = Position("CVX", 10, 1565.50)
+ibm = Position("IBM", 5, 900.00)
+cvx.record_purchase(5, 160.0)
+print(cvx.shares, cvx.total_cost)
+print(ibm.shares, ibm.total_cost)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>15 2365.5
+5 900.0</code></pre>
+        </div>
+        <p>The method is written once, in the class, and any <code>Position</code> can call it. Here only <code>cvx</code> calls it. So how does the method know to change <code>cvx</code> and leave <code>ibm</code> alone? Through <code>self</code>.</p>
+        <p>Recall how <code>self</code> worked in Class 1. When Python runs <code>Position("CVX", 10, 1565.50)</code>, it creates a new object and passes it into <code>__init__</code> as <code>self</code>. In a method call, <code>self</code> is an object that already exists. It’s the object before the dot.</p>
+        <p>We can call an instance method from the instance or from the class. These two lines do the same thing.</p>
+        <div class="code-example">
+          <pre><code>cvx.record_purchase(5, 160.0)            # Call from the instance
+Position.record_purchase(cvx, 5, 160.0)  # Call from the class</code></pre>
+        </div>
+        <p>When we call from the instance, Python passes <code>cvx</code> in as <code>self</code> for us. When we call from the class, we pass the object ourselves as the first argument. Either way, the values line up with the parameters in order. <code>cvx</code> fills <code>self</code>, <code>5</code> fills <code>shares</code>, and <code>160.0</code> fills <code>cps</code>.</p>
+        <p>The class form shows that <code>self</code> is just the first parameter. Here’s what happens if we leave out the object.</p>
+        <div class="code-example">
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker
+        self.shares = shares
+        self.total_cost = total_cost
+
+    def record_purchase(self, shares, cps):
+        self.shares += shares
+        self.total_cost += shares * cps
+
+
+cvx = Position("CVX", 10, 1565.50)
+Position.record_purchase(5, 160.0)      # Wrong: the object is missing</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>TypeError: Position.record_purchase() missing 1 required positional argument: 'cps'</code></pre>
+        </div>
+        <p>The values still line up in order, so <code>5</code> fills <code>self</code> and <code>160.0</code> fills <code>shares</code>. Nothing is left for <code>cps</code>, so Python raises a <code>TypeError</code>. We write the instance form in our programs. The class form helps us see what Python does with the call.</p>
+        <p>Now trace the method body with <code>cvx</code> in place of <code>self</code>.</p>
+        <div class="code-example">
+          <pre><code>self.shares += shares            # cvx.shares += 5            10 becomes 15
+self.total_cost += shares * cps  # cvx.total_cost += 800.0    1565.5 becomes 2365.5</code></pre>
+        </div>
+        <p>Read the names carefully. <code>self.shares</code> is the attribute on the object, here <code>cvx.shares</code>. <code>shares</code> without <code>self</code> is the parameter, the number of shares being bought.</p>
+        <p class="try"><strong>Trace.</strong> Suppose the next line is <code>ibm.record_purchase(2, 210.0)</code>. Which object is <code>self</code>, and what changes?</p>
+        <details><summary>Check your answer</summary><p><code>self</code> is <code>ibm</code>, because <code>ibm</code> is before the dot. Its shares go from 5 to 7, and its total cost goes from 900.0 to 1320.0. <code>cvx</code> doesn’t change.</p></details>
+        <p><code>record_purchase</code> changes the object and doesn’t return anything. A method with no <code>return</code> gives back <code>None</code>, so <code>print(cvx.record_purchase(5, 160.0))</code> would record the purchase and then print <code>None</code>.</p>
+        <p>So far, nothing is safer than in PEMS. The buy is attached to the position, but any code can still assign the shares directly.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker
+        self.shares = shares
+        self.total_cost = total_cost
+
+    def record_purchase(self, shares, cps):
+        self.shares += shares
+        self.total_cost += shares * cps
+
+
+cvx = Position("CVX", 10, 1565.50)
+cvx.shares = 20                         # Assigns the shares directly, without the cost
+print(cvx.shares, cvx.total_cost)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>20 1565.5</code></pre>
+        </div>
+        <p>This is the same problem as the dictionary. The position shows 20 shares with the cost of 10. What a class gives us is a place to add a guard. A dictionary has no such place.</p>
+      </section>
+
+      <section id="get-set">
+        <h2>3. Guard a value with a getter and a setter</h2>
+        <p>Let’s add a guard to a simpler value first. Here is the <code>Submission</code> class from the Class 1 homework. Nothing stops a score that’s too high.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.points = points
+        self.max_points = max_points
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+sub.points = 11
+print(sub.points)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>11</code></pre>
+        </div>
+        <p>Python accepted 11 points on an assignment worth 10.</p>
+        <p>A <strong>setter</strong> is a method that checks a value before storing it. A <strong>getter</strong> is a method that returns the value. Python has no rule that says you must use them. When a value has a rule, though, it’s worth following this one: <strong>outside code changes the value only through what the class provides.</strong> Then the check lives in one place, and every change goes through it.</p>
+        <p><strong>Outside code</strong> is any code that isn’t inside the class. In the example below, the lines after the class that create <code>sub</code> and change its score are outside code. Code that calls a method is also called a <strong>caller</strong>.</p>
+        <p>Here’s the same class with a getter and a setter. The comments mark what changed.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points    # Moved up: the setter needs it
+        self.set_points(points)         # New: the starting score goes through the setter
+
+    def get_points(self):               # New: the getter
+        return self.points
+
+    def set_points(self, value):        # New: the setter checks the score
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self.points = value
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+sub.set_points(9)
+print(sub.get_points())
+
+try:
+    sub.set_points(11)
+except ValueError as error:
+    print(error)
+print(sub.get_points())</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>9
+Points must be between 0 and max_points.
+9</code></pre>
+        </div>
+        <p>Here is what happens when <code>sub.set_points(11)</code> runs.</p>
+        <ol>
+          <li>The <code>if</code> checks <code>11 &lt; 0 or 11 &gt; 10</code>. The second part is true.</li>
+          <li><code>raise</code> stops the method and reports a <code>ValueError</code>. Like <code>return</code>, it ends the method right away, so <code>self.points = value</code> never runs. The score stays 9.</li>
+          <li>The error goes back to the line that called the method. That line is inside <code>try</code>, so Python jumps to <code>except</code>, which prints the message. The program then goes on to the last line.</li>
+        </ol>
+        <ul class="points">
+          <li><code>__init__</code> calls <code>self.set_points(points)</code>, so the first score gets checked too. It sets <code>max_points</code> first because the check needs it.</li>
+          <li>You might ask why we need a getter when <code>sub.points</code> already reads the score. Here it does nothing special. It just returns the score. It’s there so that reading and changing the score both go through methods. In section 4, a property will put the getter to work without changing how callers read the score.</li>
+          <li>Code that uses the class has to change. The Class 1 homework line <code>print(sub.points)</code> would become <code>print(sub.get_points())</code>, and <code>sub.points = 9</code> would become <code>sub.set_points(9)</code>.</li>
+        </ul>
+        <p><strong>What this improves:</strong> any caller who uses <code>set_points</code> can’t store a bad score.</p>
+        <p><strong>What’s still open:</strong> the rule depends on every caller using the setter. A caller can still assign the attribute directly.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points    # Moved up: the setter needs it
+        self.set_points(points)         # New: the starting score goes through the setter
+
+    def get_points(self):               # New: the getter
+        return self.points
+
+    def set_points(self, value):        # New: the setter checks the score
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self.points = value
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+sub.points = 11                         # Assigns the attribute directly, skipping set_points
+print(sub.get_points())</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>11</code></pre>
+        </div>
+        <p><code>sub.points = 11</code> never called <code>set_points</code>, so no check ran.</p>
+      </section>
+
+      <section id="property">
+        <h2>4. Enforce the rule with <code>@property</code></h2>
+        <p>A <strong>property</strong> lets Python enforce the rule. Callers keep writing <code>sub.points</code>, but reading it runs a getter and assigning it runs a setter. There’s no way to assign <code>sub.points</code> without the check.</p>
+        <p>To make one, we keep the two methods from section 3, rename both of them <code>points</code>, and add a label above each one. A label that starts with <code>@</code> is called a <strong>decorator</strong>. <code>@property</code> goes above the getter, and <code>@points.setter</code> goes above the setter.</p>
+        <p>There’s one more change. In section 3, the score was stored in <code>self.points</code>. Once a class has a property named <code>points</code>, the property takes over that name. Reading <code>.points</code> on the object always runs the getter, and assigning <code>.points</code> always runs the setter. That holds inside the class too, so <code>self.points</code> can no longer hold the score.</p>
+        <p>Here’s what happens if we keep storing the score in <code>self.points</code>.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points
+        self.points = points
+
+    @property
+    def points(self):
+        return self.points       # Wrong: this calls the getter again
+
+    @points.setter
+    def points(self, value):
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self.points = value      # Wrong: this calls the setter again
+
+
+sub = Submission("Ana", "HW1", 8, 10)</code></pre>
+        </div>
+        <p>The program fails on the last line, before we ever read the score. Trace <code>Submission("Ana", "HW1", 8, 10)</code>.</p>
+        <ol>
+          <li><code>__init__</code> runs <code>self.points = points</code>. <code>points</code> is a property, so Python calls the setter with the new object as <code>self</code> and <code>8</code> as <code>value</code>.</li>
+          <li>The check passes. Then the setter runs <code>self.points = value</code>. That’s an assignment to the property again, so Python calls the setter again with <code>8</code>.</li>
+          <li>The new call does the same thing and calls the setter again. No call ever stores the score, so none of them can finish.</li>
+          <li>Each call waits on the next one. After about 1,000 waiting calls, Python stops the program with a <code>RecursionError</code>.</li>
+        </ol>
+        <p>The getter has the same problem. Inside it, <code>return self.points</code> would call the getter again.</p>
+        <p>So the property stores the score under a name it doesn’t take over, <code>_points</code>. The getter and setter read and write <code>self._points</code>, and code outside the class uses <code>points</code>. The leading underscore is a Python convention that means “for use inside the class.”</p>
+        <p>Here’s the class with the property and the new storage name. The comments mark what changed from the getter-and-setter version in section 3.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points
+        self.points = points            # Changed: assigns through the property, which runs the setter
+
+    @property                           # New
+    def points(self):                   # Changed: get_points renamed points
+        return self._points             # Changed: reads _points
+
+    @points.setter                      # New
+    def points(self, value):            # Changed: set_points renamed points
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self._points = value            # Changed: stores in _points
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+sub.points = 9
+print(sub.points)
+
+try:
+    sub.points = 11
+except ValueError as error:
+    print(error)
+print(sub.points)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>9
+Points must be between 0 and max_points.
+9</code></pre>
+        </div>
+        <p>Notice that <code>__init__</code> never writes <code>self._points</code>. It doesn’t have to. <code>self.points = points</code> runs the setter, and the setter’s last line, <code>self._points = value</code>, creates <code>_points</code> the first time it runs. If the starting score is bad, the setter raises the error before that line, and no <code>Submission</code> is made.</p>
+        <p>One rule keeps the two names straight. <strong>Inside the getter and setter, use <code>_points</code>. Everywhere else, including <code>__init__</code>, use <code>points</code>.</strong></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">What you write</th><th scope="col">What Python runs</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>print(sub.points)</code></td><td>The getter, which returns <code>self._points</code></td></tr>
+              <tr><td><code>sub.points = 9</code></td><td>The setter, with <code>sub</code> as <code>self</code> and <code>9</code> as <code>value</code></td></tr>
+              <tr><td><code>self.points = points</code> in <code>__init__</code></td><td>The same setter, so the first score is checked too</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="try"><strong>Trace.</strong> Which method runs at <code>sub.points = 11</code>? What happens to the score?</p>
+        <details><summary>Check your answer</summary><p>The setter runs, with <code>sub</code> as <code>self</code> and <code>11</code> as <code>value</code>. The check fails, <code>raise</code> stops the setter before it stores anything, and the score stays 9.</p></details>
+        <p><strong>What this improves:</strong> the check no longer depends on callers remembering to use it. Assigning <code>sub.points</code> always runs the setter.</p>
+        <p>Callers also keep ordinary attribute syntax. <code>sub.points</code> reads like an attribute, and <code>sub.points = 9</code> looks like an ordinary assignment. Code written for the Class 1 homework, which used <code>sub.points</code>, still runs unchanged, and now every score it assigns gets checked.</p>
+        <p><strong>What’s still open:</strong> the underscore name isn’t protected.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points
+        self.points = points            # Changed: assigns through the property, which runs the setter
+
+    @property                           # New
+    def points(self):                   # Changed: get_points renamed points
+        return self._points             # Changed: reads _points
+
+    @points.setter                      # New
+    def points(self, value):            # Changed: set_points renamed points
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self._points = value            # Changed: stores in _points
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+sub._points = 11                        # Assigns the stored value directly, skipping the setter
+print(sub.points)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>11</code></pre>
+        </div>
+        <p>Python has no truly private attributes. The underscore marks <code>sub._points = 11</code> as breaking the class’s rule, and anyone who writes it is choosing to.</p>
+      </section>
+
+      <section id="why">
+        <h2>5. Why <code>@property</code> and <code>@points.setter</code>?</h2>
+        <p>Here is the property version of <code>Submission</code> from section 4 again. The numbered comments match the steps below.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Submission:
+    def __init__(self, student, assignment, points, max_points):
+        self.student = student
+        self.assignment = assignment
+        self.max_points = max_points
+        self.points = points
+
+    @property                           # 1. Creates the property points. The method below is its getter.
+    def points(self):
+        return self._points
+
+    @points.setter                      # 2. Adds the method below to points as its setter
+    def points(self, value):
+        if value &lt; 0 or value &gt; self.max_points:
+            raise ValueError("Points must be between 0 and max_points.")
+        self._points = value
+
+
+sub = Submission("Ana", "HW1", 8, 10)
+print(sub.points)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>8</code></pre>
+        </div>
+        <p>Python reads the class from top to bottom. Each decorator works on the method directly below it.</p>
+        <ol>
+          <li><code>@property</code> creates a property named <code>points</code> and makes the method below it the getter. At this point, <code>points</code> can handle a read like <code>sub.points</code>, but not an assignment.</li>
+          <li><code>@points.setter</code> adds to that property. The <code>points</code> in <code>@points.setter</code> refers to the property created just above it, and <code>.setter</code> makes the method below it the setter. The result is still named <code>points</code>, and it now handles both reads and assignments.</li>
+        </ol>
+        <p>You might expect the first decorator to be <code>@getter</code>. It isn’t, because <code>@property</code> does two jobs at once. It creates the property and makes the method below it the getter. Only the setter needs a decorator of its own.</p>
+        <p>This also explains the order. <code>@points.setter</code> has to come second, since <code>points</code> doesn’t exist until <code>@property</code> creates it. Both methods must be named <code>points</code>, the same name as the property.</p>
+        <p>See the <a href="https://docs.python.org/3/library/functions.html#property">Python documentation for <code>property</code></a> for the full details.</p>
+        <p>Three mistakes come up often. The first two use a short <code>Score</code> class.</p>
+        <p><strong>Giving the setter a different name.</strong> The getter is set up correctly, but the setter is named <code>set_points</code>.</p>
+        <div class="code-example">
+          <pre><code>class Score:
+    def __init__(self, points):
+        self.points = points
+
+    @property
+    def points(self):
+        return self._points
+
+    @points.setter
+    def set_points(self, value):        # Wrong name: should be points
+        self._points = value
+
+
+score = Score(8)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>AttributeError: property 'points' of 'Score' object has no setter</code></pre>
+        </div>
+        <p>The setter was attached to a new property named <code>set_points</code>, not to <code>points</code>. So <code>points</code> has only a getter, and <code>self.points = points</code> in <code>__init__</code> fails.</p>
+        <p><strong>Writing the setter without the getter.</strong> The <code>@property</code> method is missing.</p>
+        <div class="code-example">
+          <pre><code>class Score:
+    def __init__(self, points):
+        self.points = points
+
+    @points.setter                      # Wrong: no @property method above it
+    def points(self, value):
+        self._points = value
+
+
+score = Score(8)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>NameError: name 'points' is not defined</code></pre>
+        </div>
+        <p><code>@points.setter</code> needs a property named <code>points</code> already defined above it. There isn’t one, so Python stops while it is still reading the class.</p>
+        <p><strong>Using <code>self.points</code> inside the property’s own methods.</strong> Section 4 showed this one. The getter or setter calls itself until Python raises a <code>RecursionError</code>. Inside the getter and setter, use <code>self._points</code>.</p>
+      </section>
+
+      <section id="interface">
+        <h2>6. Pick the interface</h2>
+        <p>We now have three ways to let code work with an object’s data. Here’s when to use each one.</p>
+        <ol>
+          <li><strong>Use a plain attribute by default.</strong> Read and assign it directly, with no getter, no setter, and no underscore. <code>ticker</code> and <code>student</code> work this way. <code>sub.student = "Ben"</code> just stores the new name.</li>
+          <li><strong>If a value needs a check, make it a property.</strong> Use <code>@property</code> for the getter and <code>@name.setter</code> for the setter. Put the check in the setter, and store the value as <code>_name</code>. <code>points</code> works this way. <code>sub.points = 11</code> runs the setter, which rejects it.</li>
+          <li><strong>If a change involves several values that must stay consistent, write a method that changes them together.</strong> A setter checks one value. It can’t make sure the shares and the total cost still match. <code>cvx.record_purchase(5, 160.0)</code> updates both in one call, and its name says what happened.</li>
+        </ol>
+        <p>Callers use the same syntax for a plain attribute and a property, so you don’t need to decide up front. That’s why Python programmers don’t write getters and setters for every attribute. They start with a plain attribute and turn it into a property once there’s a rule to protect. Code that already uses the class doesn’t change.</p>
+        <p>A score and a position call for different choices.</p>
+        <div class="code-example">
+          <pre><code>sub.points = 9                  # Change one value
+cvx.record_purchase(5, 160.0)   # Record an operation that changes two values</code></pre>
+        </div>
+        <p>Entering a new score is naturally an assignment, so a property fits. A purchase changes the shares and the total cost together, so it belongs in a method.</p>
+        <p>That leaves the gap from section 2, where <code>cvx.shares = 20</code> put the shares out of step with the total cost. A setter can’t fix that, since 20 is a fine number of shares by itself. The problem is changing the shares without the cost. So for <code>Position</code>, we follow the rule from section 3. Outside code changes the shares and total cost only through <code>record_purchase</code>.</p>
+        <p class="try"><strong>Try it.</strong> For each class you write, list the values it stores. Decide which can be plain attributes, which need a property with a check, and which should change only through a method.</p>
+      </section>
+
+      <section id="str">
+        <h2>7. Choose what <code>print</code> shows</h2>
+        <p>One more instance method makes objects easier to check. Without it, <code>print(cvx)</code> shows something like <code>&lt;__main__.Position object at 0x10f3a2b90&gt;</code>. That tells us the object’s class, but not its ticker or shares. A <code>__str__</code> method chooses what <code>print</code> shows. Here is the <code>Position</code> from section 2 with <code>__str__</code> added.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker
+        self.shares = shares
+        self.total_cost = total_cost
+
+    def record_purchase(self, shares, cps):
+        self.shares += shares
+        self.total_cost += shares * cps
+
+    def __str__(self):                  # New: chooses what print shows
+        return f"{self.ticker}: {self.shares} shares, total cost {self.total_cost}"
+
+
+cvx = Position("CVX", 10, 1565.50)
+print(cvx)
+cvx.record_purchase(5, 160.0)
+print(cvx)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>CVX: 10 shares, total cost 1565.5
+CVX: 15 shares, total cost 2365.5</code></pre>
+        </div>
+        <p>We never call <code>__str__</code> ourselves. <code>print(cvx)</code> calls it for us and prints the string it returns. <code>__str__</code> reads the current values and changes nothing, so the second print shows the shares and cost after the purchase.</p>
+        <p><code>__str__</code> must <em>return</em> the string. Here’s what happens if it prints instead.</p>
+        <div class="code-example">
+          <pre><code>class Lot:
+    def __init__(self, ticker, shares):
+        self.ticker = ticker
+        self.shares = shares
+
+    def __str__(self):
+        print(f"{self.ticker}: {self.shares} shares")     # Wrong: prints instead of returning
+
+
+lot = Lot("TSLA", 3)
+print(lot)</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>TSLA: 3 shares
+TypeError: __str__ returned non-string (type NoneType)</code></pre>
+        </div>
+        <p><code>print(lot)</code> calls <code>__str__</code>. The method prints its text, then ends without a <code>return</code>, so it gives back <code>None</code>. <code>print</code> needs a string, so it raises a <code>TypeError</code>.</p>
+      </section>
+
+      <section id="together">
+        <h2>8. Put it together: a PEMS buy</h2>
+        <p>Now let’s use everything from today in a PEMS-style buy. The example has one class, <code>Position</code>, and two helper functions outside it.</p>
+        <p>It works with two dictionaries, both indexed by trading day.</p>
+        <div class="code-example">
+          <pre><code># market_data[day][ticker] is that ticker's end-of-day (EOD) price
+market_data = {
+    0: {"CVX": 156.55, "IBM": 180.00},
+    1: {"CVX": 160.00, "IBM": 182.50},
+}
+
+# holdings[day][ticker] is a Position. Cash is the position "$$$$".
+holdings = {
+    0: {},
+    1: {"$$$$": Position("$$$$", 10000.0, 10000.0)},
+}</code></pre>
+        </div>
+        <p>A few PEMS rules apply.</p>
+        <ul class="points">
+          <li><strong>Cash is a position too.</strong> Its ticker is <code>"$$$$"</code>, and one share is one dollar. So $10,000 in cash is a <code>Position</code> with 10000.0 shares and a total cost of 10000.0.</li>
+          <li><strong>A buy uses the previous day’s price.</strong> A buy on day 1 uses the EOD price from day 0. For CVX that’s $156.55.</li>
+          <li><strong>A buy takes the cost out of cash.</strong> Buying 10 CVX shares on day 1 costs 10 × $156.55 = $1,565.50. The cash position’s shares and total cost both drop by 1565.5, since one share is one dollar. The CVX position records a purchase of 10 shares at $156.55.</li>
+          <li><strong>Only the current day changes.</strong> Advancing the trading day copies the positions into the new day, and the old day stays as it was.</li>
+        </ul>
+        <p>This <code>Position</code> adds two new methods. <code>withdraw</code> takes money out of the cash position, and <code>buy</code> uses it to pay for a purchase.</p>
+        <p><code>shares</code> and <code>total_cost</code> are properties here, each with a setter that refuses negative values. That isn’t the problem from section 6. A setter still can’t keep the shares and the total cost in step. That’s the job of the methods, which always change both values together. The setters guard a simpler rule, that neither value can go below 0. If a withdrawal or a bug tried to make the cash negative, the setter would stop it.</p>
+        <p>The comments mark every place a getter or setter runs.</p>
+        <div class="code-example" data-copy>
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker                  # Plain attribute, no property
+        self.shares = shares                  # Setter: shares (it creates self._shares)
+        self.total_cost = total_cost          # Setter: total_cost (it creates self._total_cost)
+
+    @property
+    def shares(self):
+        return self._shares
+
+    @shares.setter
+    def shares(self, value):
+        if value &lt; 0:
+            raise ValueError("Shares can't be negative.")
+        self._shares = value
+
+    @property
+    def total_cost(self):
+        return self._total_cost
+
+    @total_cost.setter
+    def total_cost(self, value):
+        if value &lt; 0:
+            raise ValueError("Total cost can't be negative.")
+        self._total_cost = value
+
+    def record_purchase(self, shares, cps):
+        if shares &lt;= 0 or cps &lt;= 0:
+            raise ValueError("Shares and cost per share must be greater than 0.")
+        self.shares += shares                 # Getter: shares, then setter: shares
+        self.total_cost += shares * cps       # Getter: total_cost, then setter: total_cost
+
+    def withdraw(self, amount):               # Used on the cash position
+        if amount &gt; self.shares:              # Getter: shares
+            raise ValueError("Not enough cash.")
+        self.shares -= amount                 # Getter: shares, then setter: shares
+        self.total_cost -= amount             # Getter: total_cost, then setter: total_cost
+
+    def buy(self, shares, holdings, market_data, trd_day):
+        cps = market_data[trd_day - 1][self.ticker]     # EOD price of the previous day
+        if shares &lt;= 0 or cps &lt;= 0:
+            raise ValueError("Shares and cost per share must be greater than 0.")
+        cash = holdings[trd_day]["$$$$"]
+        cash.withdraw(shares * cps)                      # Checks the cash before changing it
+        self.record_purchase(shares, cps)
+        holdings[trd_day][self.ticker] = self            # Adds the position to the day.
+                                                         # If it's already there, nothing changes.
+
+    def __str__(self):
+        return f"{self.ticker}: {self.shares} shares, total cost {self.total_cost}"   # Getters: shares, total_cost
+
+
+def adv_trd_day(holdings, trd_day):
+    tomorrow = {}
+    for ticker in holdings[trd_day]:
+        pos = holdings[trd_day][ticker]
+        tomorrow[ticker] = Position(ticker, pos.shares, pos.total_cost)   # Getters: shares, total_cost.
+                                                                          # Then __init__ runs both setters.
+    holdings[trd_day + 1] = tomorrow
+    return trd_day + 1
+
+
+def get_position(holdings, trd_day, ticker):
+    if ticker in holdings[trd_day]:
+        return holdings[trd_day][ticker]
+    return Position(ticker, 0, 0.0)          # __init__ runs both setters
+
+
+market_data = {0: {"CVX": 156.55, "IBM": 180.0}, 1: {"CVX": 160.0, "IBM": 182.5}}
+holdings = {0: {}, 1: {"$$$$": Position("$$$$", 10000.0, 10000.0)}}   # __init__ runs both setters
+trd_day = 1
+
+cvx = get_position(holdings, trd_day, "CVX")
+cvx.buy(10, holdings, market_data, trd_day)
+
+trd_day = adv_trd_day(holdings, trd_day)
+cvx = get_position(holdings, trd_day, "CVX")
+cvx.buy(5, holdings, market_data, trd_day)
+
+try:
+    ibm = get_position(holdings, trd_day, "IBM")
+    ibm.buy(100, holdings, market_data, trd_day)
+except ValueError as error:
+    print(error)
+
+for day in holdings:
+    print("Day", day)
+    for ticker in holdings[day]:
+        print("   ", holdings[day][ticker])          # print calls __str__, which runs the getters</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>Not enough cash.
+Day 0
+Day 1
+    $$$$: 8434.5 shares, total cost 8434.5
+    CVX: 10 shares, total cost 1565.5
+Day 2
+    $$$$: 7634.5 shares, total cost 7634.5
+    CVX: 15 shares, total cost 2365.5</code></pre>
+        </div>
+        <p>Trace the first buy, <code>cvx.buy(10, holdings, market_data, 1)</code>.</p>
+        <ol>
+          <li><code>get_position</code> looks for CVX on day 1. It isn’t there yet, so it returns a new <code>Position("CVX", 0, 0.0)</code>. <code>buy</code> needs an object to be called on, which is why this helper exists.</li>
+          <li><code>buy</code> looks up the price for day 0, 156.55, and checks that the shares and the price are both greater than 0.</li>
+          <li>It finds the cash position and calls <code>cash.withdraw(1565.5)</code>. <code>withdraw</code> reads the cash through the getter, 10000.0, and checks that there’s enough. Then it lowers the cash’s shares and total cost to 8434.5.</li>
+          <li><code>self.record_purchase(10, 156.55)</code> raises the CVX position to 10 shares and a total cost of 1565.5.</li>
+          <li>Finally, <code>buy</code> adds the CVX position to day 1. For the second CVX buy, the position is already there, so that line changes nothing.</li>
+        </ol>
+        <p><code>adv_trd_day</code> does two things. It adds a copy of day 1 to <code>holdings</code> as day 2, and it returns the new day number. That’s why the code writes <code>trd_day = adv_trd_day(holdings, trd_day)</code>. Without the assignment, <code>trd_day</code> would still be 1.</p>
+        <p>The second buy adds 5 CVX shares at day 1’s price of $160.00. The IBM buy would cost 100 × $182.50 = $18,250, which is more than the cash, so <code>withdraw</code> rejects it.</p>
+        <ul class="points">
+          <li><strong>Each check sits where its rule belongs.</strong> The setters guard one value at a time. <code>record_purchase</code> guards the inputs to a purchase. <code>withdraw</code> guards the cash. <code>buy</code> checks the trade before it calls either one.</li>
+          <li><strong>Each object changes only its own data.</strong> <code>buy</code> never assigns the cash position’s shares. It asks the cash position to withdraw the money and the stock position to record the purchase.</li>
+          <li><strong>Nothing changes until the checks pass.</strong> <code>withdraw</code> checks the cash before it lowers it, and it runs before <code>record_purchase</code>. So the rejected IBM buy leaves no trace. Cash is unchanged, and no empty IBM position is added to day 2.</li>
+          <li><strong>A line like <code>self.shares += shares</code> runs both property methods.</strong> Python reads the current value through the getter, adds to it, and stores the result through the setter, so the check applies to the new total.</li>
+          <li><strong><code>adv_trd_day</code> makes new <code>Position</code> objects for the new day.</strong> If it wrote <code>tomorrow[ticker] = holdings[trd_day][ticker]</code>, both days would share the same objects, and a buy on day 2 would change day 1 too.</li>
+        </ul>
+        <h3>Using <code>buy</code> from a PEMS menu</h3>
+        <p>Two different things are going on here, and it helps to keep them apart.</p>
+        <ul class="points">
+          <li><strong><code>buy</code> is a method on <code>Position</code>.</strong> When a buy fails, it reports the failure by raising an error.</li>
+          <li><strong><code>buy_action</code> is a PEMS menu action.</strong> A menu action returns a value that tells the menu what to do next. In PEMS, <code>""</code> means stay on this menu. <code>buy_action</code> returns <code>""</code> whether the buy works or fails, so its <code>""</code> is a menu instruction, not a failure report.</li>
+        </ul>
+        <p>Why not have <code>buy</code> itself report a failure by returning something, like <code>""</code>? Then every caller would have to remember to check the return value, and a caller that forgot would carry on as if the buy had worked. That’s the same weakness as the getter and setter in section 3. A raised error can’t be missed. Either the caller catches it, or the program stops.</p>
+        <p>So <code>buy_action</code> catches the error from <code>buy</code>, writes the message, and then returns <code>""</code> like any other action. Add this to the end of the program above.</p>
+        <div class="code-example" data-copy>
+          <pre><code>def buy_action(holdings, market_data, trd_day, ticker, shares):
+    pos = get_position(holdings, trd_day, ticker)
+    try:
+        pos.buy(shares, holdings, market_data, trd_day)
+    except ValueError as error:
+        print(error)            # buy failed. Write the error.
+        return ""               # Menu instruction: stay on the same menu
+    print(f"Bought {shares} {ticker}.")
+    return ""                   # Same menu instruction after a successful buy
+
+
+buy_action(holdings, market_data, trd_day, "IBM", 100)
+buy_action(holdings, market_data, trd_day, "IBM", 10)
+print(holdings[trd_day]["IBM"])</code></pre>
+        </div>
+        <p class="output-label">Output</p>
+        <div class="code-example output">
+          <pre><code>Not enough cash.
+Bought 10 IBM.
+IBM: 10 shares, total cost 1825.0</code></pre>
+        </div>
+        <p>The first call asks for 100 IBM shares, which would cost $18,250. <code>buy</code> raises the error, the action prints it, and the user stays on the menu. The second call asks for 10 shares at $182.50, which costs $1,825.00, so the buy goes through. The class doesn’t need to know a menu exists, so a script or a test can call <code>buy</code> too and decide for itself what to do with an error.</p>
+        <p class="try"><strong>Look ahead.</strong> Every call to <code>buy</code> needs the same three extra arguments: <code>holdings</code>, <code>market_data</code>, and <code>trd_day</code>. When the same data goes into every call, that’s a sign it belongs on an object. Next class, we’ll look at two ways to do that.</p>
+      </section>
+
+      <section id="review">
+        <h2>9. Look back</h2>
+        <p>Each step changed who enforces the rule.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Step</th><th scope="col">How the data changes</th><th scope="col">Can a bad value get in?</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>PEMS dictionary</td><td>The <code>buy</code> function, or any line that assigns a key</td><td>Yes. <code>state["holdings"][2]["CVX"]["shares"] = 20</code> works.</td></tr>
+              <tr><td>Instance method</td><td><code>record_purchase</code>, or any line that assigns the attribute</td><td>Yes. <code>cvx.shares = 20</code> works.</td></tr>
+              <tr><td>Getter and setter</td><td><code>set_points</code>, if callers use it</td><td>Yes. <code>sub.points = 11</code> skips the check.</td></tr>
+              <tr><td>Property with a setter</td><td><code>sub.points = 9</code> always runs the check</td><td>Not through <code>points</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>When you design a class, decide how each value should change. Most values can be plain attributes. A value that needs a check gets a property with a setter. Related values that change together get a method that names the operation.</p>
+        <p>Every method today is an instance method. <code>record_purchase</code>, <code>withdraw</code>, <code>buy</code>, <code>__str__</code>, <code>get_points</code>, <code>set_points</code>, and the property methods each receive an object as <code>self</code>. Python also has methods that receive the class instead of an object, and methods that receive neither. We’ll see those later.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('pre').forEach((pre) => {
+      const focusWhenScrollable = () => {
+        if (pre.scrollWidth > pre.clientWidth) {
+          pre.tabIndex = 0;
+          pre.setAttribute('aria-label', 'Scrollable code example');
+        } else {
+          pre.removeAttribute('tabindex');
+          pre.removeAttribute('aria-label');
+        }
+      };
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(focusWhenScrollable).observe(pre);
+      }
+      focusWhenScrollable();
+    });
+
+    document.querySelectorAll('.code-example[data-copy]').forEach((example) => {
+      const toolbar = document.createElement('div');
+      toolbar.className = 'code-tools';
+      const status = document.createElement('span');
+      status.setAttribute('role', 'status');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Copy';
+      const heading = example.closest('section').querySelector('h2');
+      button.setAttribute('aria-label', 'Copy code for ' + heading.textContent.replace(/^\d+\.\s*/, ''));
+      toolbar.append(status, button);
+      example.prepend(toolbar);
+
+      button.addEventListener('click', async () => {
+        const code = example.querySelector('code');
+        status.textContent = '';
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = 'Copied';
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = 'Code selected. Use your copy shortcut.';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

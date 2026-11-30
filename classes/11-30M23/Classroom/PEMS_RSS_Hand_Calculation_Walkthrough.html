@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEMS — RSS: Calculate by Hand, Then Verify in PEMS</title>
+<style>
+:root { --ink:#1b293a; --muted:#526277; --blue:#1d4c72; --line:#d4dee7; --pale:#f2f6fa; --green:#166454; --warm:#fff8e9; --amber:#a16207; }
+*{box-sizing:border-box}
+body{margin:0;background:#eaf0f5;color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Arial,sans-serif;line-height:1.54;font-size:15px}
+main{max-width:1020px;margin:30px auto;background:#fff;padding:50px 62px 70px;box-shadow:0 12px 35px #263e5330;border-radius:8px}
+h1{font-size:35px;line-height:1.17;margin:12px 0 10px;letter-spacing:-.025em}
+h2{font-size:25px;margin:32px 0 13px;padding-top:6px;border-bottom:2px solid #cad9e5;padding-bottom:10px;color:#173e61}
+h3{font-size:18px;margin:24px 0 9px;color:#174969}
+p{margin:9px 0 14px}
+.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:.14em;color:var(--blue);font-weight:800}
+.lede{font-size:17px;color:var(--muted);max-width:740px}
+.metadata{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 24px}
+.pill{border:1px solid var(--line);padding:6px 11px;font-size:13px;border-radius:16px;color:var(--blue);font-weight:600}
+.toc{background:var(--pale);border-left:4px solid #9ab9d0;padding:14px 22px;margin:26px 0}
+.toc ol{margin:8px 0 3px;padding-left:21px} .toc a{color:#134a77}
+.part{padding-top:4px}
+.subhead{font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:#47637c;font-weight:750;margin:18px 0 8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0 18px}
+th{background:#e7f0f6;color:#174265;text-align:left;font-weight:750}
+th,td{padding:9px 11px;border-bottom:1px solid #dbe5ed;vertical-align:top}
+tr:nth-child(even) td{background:#fafcfe}
+td.num{font-variant-numeric:tabular-nums;text-align:center}
+td.amount, th.amount{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.small{font-size:13px;color:var(--muted)}
+.micro{font-size:12px;color:var(--muted);margin:7px 0 0}
+.note{border-left:4px solid #86b5cd;background:#f4f8fb;padding:12px 16px;margin:14px 0 19px}
+.warning{border-left-color:#c39a48;background:var(--warm)}
+.check{border-left-color:var(--green);background:#f1f8f5}
+.label{font-size:12px;font-weight:800;letter-spacing:.07em;color:var(--green);text-transform:uppercase;display:block;margin-bottom:5px}
+.record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+.record{border:1px solid #d2dfe8;border-radius:6px;overflow:hidden;min-width:0;background:#fff;break-inside:avoid}
+.record-head{display:flex;justify-content:space-between;flex-wrap:wrap;background:#eff5f9;padding:8px 11px;gap:4px;font-size:12px;color:#234e6c}
+.record-head span{color:#526678;font-family:Consolas,'Courier New',monospace}
+.record pre{font:12px/1.38 Consolas,'Courier New',monospace;margin:0;padding:11px;white-space:pre-wrap;overflow-wrap:anywhere;background:#fbfdff}
+.record .micro{padding:0 12px 10px}
+.step{border-top:1px solid #d9e2e8;padding:16px 0 7px;break-inside:avoid}
+.step-title{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.step-num{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#174b72;color:white;font-size:13px;font-weight:800;width:27px;height:27px;flex:none}
+.step-title h3{margin:0}
+.math{font-family:Consolas,'Courier New',monospace;font-size:14px;padding:10px 15px;background:#f5f8fb;border-left:3px solid #a6becf;margin:10px 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.splitcalc{background:#f5faf6;border-left-color:#6ea294}
+.highlight{font-weight:800;color:#115344}
+.codelabel{font-size:12px;font-weight:750;color:var(--muted);margin:8px 0 5px}
+pre.code{font:13px/1.48 Consolas,'Courier New',monospace;color:#eaf3f9;background:#1a2b3b;border-radius:5px;padding:15px 17px;overflow-x:auto}
+.instructions{counter-reset:step;list-style:none;padding-left:0;margin:16px 0}
+.instructions li{position:relative;border-bottom:1px solid #e2e8ef;padding:12px 0 13px 43px;break-inside:avoid}
+.instructions li:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:12px;border:1px solid #a9bfce;width:27px;height:27px;border-radius:50%;text-align:center;line-height:27px;color:#174b72;font-size:14px;font-weight:750}
+.topline{border-top:5px solid #215c83;margin-top:-50px;padding-top:36px}
+.controls{float:right;margin-top:0}
+.controls button{border:1px solid #9cb4c5;border-radius:5px;background:#eff5fa;padding:9px 15px;color:#194d73;font-weight:750;cursor:pointer}
+.footer{margin-top:35px;font-size:12px;color:#687a89;padding-top:13px;border-top:1px solid var(--line)}
+@page{size:letter;margin:.65in}
+@media print{body{background:white;font-size:12px}main{max-width:none;margin:0;padding:0;box-shadow:none}.topline{margin-top:0;padding-top:5px}.controls{display:none}.record pre{font-size:9.5px}h1{font-size:27px}h2{font-size:20px;break-after:avoid}h3{font-size:15px;break-after:avoid}table{font-size:11px}th,td{padding:5px 7px}.record-grid{gap:8px}.step{break-inside:avoid}.part-b{break-before:page}.part-c{break-before:page}.instructions li{padding-top:8px;padding-bottom:8px}}
+@media(max-width:720px){main{margin:0;padding:24px 20px;border-radius:0}h1{font-size:29px}.record-grid{grid-template-columns:1fr}.topline{margin-top:0}.controls{float:none;text-align:right}.math{font-size:12px}}
+</style>
+</head>
+<body><main>
+<div class="topline">
+<div class="controls"><button onclick="window.print()">Print / Save as PDF</button></div>
+<div class="eyebrow">OIM3600 · PEMS verification lab</div>
+<h1>Calculate by Hand.<br>Then Verify with PEMS.</h1>
+<p class="lede">A complete worked example using actual records from the supplied <code>raw_eod_yf.json</code> and <code>corp_acts_yf.json</code>. <strong>Do not use <code>market_data</code> to calculate the expected answer.</strong></p>
+<div class="metadata"><span class="pill">PM: RSS</span><span class="pill">Trading days: 1–87</span><span class="pill">NOW · JNJ · KO</span><span class="pill">4 transaction types · dividends · split</span></div>
+<div class="toc"><b>Order of work</b><ol><li><a href="#source">Examine the original source records</a></li><li><a href="#calculate">Calculate every result by hand</a></li><li><a href="#pems">Enter the test in PEMS and compare</a></li></ol></div>
+</div>
+<section class="part" id="source">
+<h2>Part 1 · Examine the source data</h2>
+<p>The ZIP contains two JSON files. Both have a top-level <code>data</code> dictionary keyed by ticker. <code>raw_eod_yf.json</code> contains lists of daily stock-price records, while <code>corp_acts_yf.json</code> contains lists of dividend and stock-split records. The source's <code>Date</code> strings include a time and timezone; the calendar date is the part before the first space.</p>
+<div class="note"><strong>Important trading convention:</strong> PEMS transactions for trading day <em>n</em> use the <strong>previous trading day's closing price</strong> (day <em>n − 1</em>). We begin on day 1, so all first-day stock purchases use day-0 close. Trading day means a date present in the data, not a calendar-day count.</div>
+<h3>1A. Match trading-day numbers to dates</h3>
+<p>These dates are read from the corresponding indexed records in <code>raw_eod_yf.json</code>. Day 0 is Friday, August 15, 2025.</p>
+<table><thead><tr><th style="width:100px">Day</th><th>Date</th><th>Role in this example</th></tr></thead><tbody><tr><td class="num">0</td><td>2025-08-15</td><td>Prior close for initial buys</td></tr><tr><td class="num">1</td><td>2025-08-18</td><td>Create client and buy</td></tr><tr><td class="num">2</td><td>2025-08-19</td><td>Prior close for day-3 sale</td></tr><tr><td class="num">3</td><td>2025-08-20</td><td>Withdrawal and KO sale</td></tr><tr><td class="num">6</td><td>2025-08-25</td><td>No corporate action yet</td></tr><tr><td class="num">7</td><td>2025-08-26</td><td>JNJ dividend</td></tr><tr><td class="num">8</td><td>2025-08-27</td><td>Check day-7 dividend has posted</td></tr><tr><td class="num">20</td><td>2025-09-15</td><td>KO dividend</td></tr><tr><td class="num">71</td><td>2025-11-25</td><td>JNJ dividend</td></tr><tr><td class="num">74</td><td>2025-12-01</td><td>KO dividend</td></tr><tr><td class="num">86</td><td>2025-12-17</td><td>Stop before split</td></tr><tr><td class="num">87</td><td>2025-12-18</td><td>NOW split and new purchase</td></tr></tbody></table>
+<h3>1B. The price records that matter</h3>
+<p>Only the <code>Close</code> field is needed for our transaction prices; the original records also have <code>Open</code>, <code>High</code>, <code>Low</code> and <code>Volume</code>. The following are <strong>unaltered records</strong> from <code>raw_eod_yf.json</code>, indexed within each ticker's list.</p>
+<div class="record-grid"><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;NOW&quot;][0]  •  day 0</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-08-15 00:00:00-04:00&quot;,
+  &quot;Open&quot;: 851.75,
+  &quot;High&quot;: 867.95,
+  &quot;Low&quot;: 848.6,
+  &quot;Close&quot;: 867.25,
+  &quot;Volume&quot;: 1758800
+}</pre><p class="micro">Initial NOW purchase uses this day-0 close.</p></div><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;JNJ&quot;][0]  •  day 0</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-08-15 00:00:00-04:00&quot;,
+  &quot;Open&quot;: 175.57,
+  &quot;High&quot;: 177.27,
+  &quot;Low&quot;: 174.96,
+  &quot;Close&quot;: 176.64,
+  &quot;Volume&quot;: 9477600
+}</pre><p class="micro">Initial JNJ purchase uses this day-0 close.</p></div><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;KO&quot;][0]  •  day 0</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-08-15 00:00:00-04:00&quot;,
+  &quot;Open&quot;: 69.74,
+  &quot;High&quot;: 70.39,
+  &quot;Low&quot;: 69.57,
+  &quot;Close&quot;: 69.92,
+  &quot;Volume&quot;: 12381100
+}</pre><p class="micro">Initial KO purchase uses this day-0 close.</p></div><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;KO&quot;][2]  •  day 2</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-08-19 00:00:00-04:00&quot;,
+  &quot;Open&quot;: 69.3,
+  &quot;High&quot;: 70.22,
+  &quot;Low&quot;: 69.24,
+  &quot;Close&quot;: 70.13,
+  &quot;Volume&quot;: 13862200
+}</pre><p class="micro">Day-3 KO sale uses the prior trading day: day 2.</p></div><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;NOW&quot;][86]  •  day 86</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-12-17 00:00:00-05:00&quot;,
+  &quot;Open&quot;: 785.0,
+  &quot;High&quot;: 809.65,
+  &quot;Low&quot;: 781.45,
+  &quot;Close&quot;: 782.4,
+  &quot;Volume&quot;: 2354900
+}</pre><p class="micro">Day-87 NOW purchase starts with the prior-day close.</p></div><div class="record"><div class="record-head"><b>raw_eod_yf.json</b><span>data[&quot;NOW&quot;][87]  •  day 87</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-12-18 00:00:00-05:00&quot;,
+  &quot;Open&quot;: 156.51,
+  &quot;High&quot;: 157.78,
+  &quot;Low&quot;: 151.15,
+  &quot;Close&quot;: 153.38,
+  &quot;Volume&quot;: 9644000
+}</pre><p class="micro">This is the split-day closing price; it is NOT the day-87 transaction price.</p></div></div>
+<p class="subhead">Extract the relevant closes</p>
+<table><thead><tr><th>Ticker</th><th>Source date</th><th class="amount">Close</th><th>How we use it</th></tr></thead><tbody>
+<tr><td>NOW</td><td>Day 0 • Aug 15</td><td>$867.25</td><td>Buy 10 on day 1</td></tr>
+<tr><td>JNJ</td><td>Day 0 • Aug 15</td><td>$176.64</td><td>Buy 100 on day 1</td></tr>
+<tr><td>KO</td><td>Day 0 • Aug 15</td><td>$69.92</td><td>Buy 200 on day 1</td></tr>
+<tr><td>KO</td><td>Day 2 • Aug 19</td><td>$70.13</td><td>Sell 50 on day 3</td></tr>
+<tr><td>NOW</td><td>Day 86 • Dec 17</td><td>$782.40</td><td>Split-adjusted for buy on day 87</td></tr>
+<tr><td>NOW</td><td>Day 87 • Dec 18</td><td>$153.38</td><td>Not used for day-87 trade</td></tr>
+</tbody></table>
+<div class="note warning"><strong>Do not substitute the split-day close.</strong> On day 87, NOW's recorded closing price is $153.38. The day-87 purchase instead uses the <em>day-86 close</em> of $782.40, adjusted for the 5-for-1 split: $782.40 ÷ 5 = <strong>$156.48</strong>.</div>
+<h3>1C. The corporate-action records</h3>
+<p>These five records are taken directly from <code>corp_acts_yf.json</code>. A <code>Dividends</code> value is dollars <em>per share</em>. The NOW <code>Stock Splits</code> value of 5.0 means five new shares for each old share.</p>
+<div class="record-grid"><div class="record"><div class="record-head"><b>corp_acts_yf.json</b><span>data[&quot;JNJ&quot;][0]  •  Day 7</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-08-26 00:00:00-04:00&quot;,
+  &quot;Dividends&quot;: 1.3,
+  &quot;Stock Splits&quot;: 0.0
+}</pre></div><div class="record"><div class="record-head"><b>corp_acts_yf.json</b><span>data[&quot;KO&quot;][0]  •  Day 20</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-09-15 00:00:00-04:00&quot;,
+  &quot;Dividends&quot;: 0.51,
+  &quot;Stock Splits&quot;: 0.0
+}</pre></div><div class="record"><div class="record-head"><b>corp_acts_yf.json</b><span>data[&quot;JNJ&quot;][1]  •  Day 71</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-11-25 00:00:00-05:00&quot;,
+  &quot;Dividends&quot;: 1.3,
+  &quot;Stock Splits&quot;: 0.0
+}</pre></div><div class="record"><div class="record-head"><b>corp_acts_yf.json</b><span>data[&quot;KO&quot;][1]  •  Day 74</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-12-01 00:00:00-05:00&quot;,
+  &quot;Dividends&quot;: 0.51,
+  &quot;Stock Splits&quot;: 0.0
+}</pre></div><div class="record"><div class="record-head"><b>corp_acts_yf.json</b><span>data[&quot;NOW&quot;][0]  •  Day 87</span></div><pre>{
+  &quot;Date&quot;: &quot;2025-12-18 00:00:00-05:00&quot;,
+  &quot;Stock Splits&quot;: 5.0
+}</pre></div></div>
+<table><thead><tr><th>Day / Date</th><th>Ticker</th><th>Source event</th><th>Expected effect on our client</th></tr></thead><tbody>
+<tr><td>7 · Aug 26</td><td>JNJ</td><td>$1.30 dividend per share</td><td>100 shares × $1.30 = $130.00 cash</td></tr>
+<tr><td>20 · Sep 15</td><td>KO</td><td>$0.51 dividend per share</td><td>150 shares × $0.51 = $76.50 cash</td></tr>
+<tr><td>71 · Nov 25</td><td>JNJ</td><td>$1.30 dividend per share</td><td>100 shares × $1.30 = $130.00 cash</td></tr>
+<tr><td>74 · Dec 1</td><td>KO</td><td>$0.51 dividend per share</td><td>150 shares × $0.51 = $76.50 cash</td></tr>
+<tr><td>87 · Dec 18</td><td>NOW</td><td>5-for-1 stock split</td><td>10 shares become 50; total cost unchanged</td></tr>
+</tbody></table>
+<p class="small">For this classroom exercise, dividend cash is credited on the event date appearing in <code>corp_acts_yf.json</code>. The records are the independent evidence used to check PEMS.</p>
+</section>
+<section class="part part-b" id="calculate">
+<h2>Part 2 · Work out the answer by hand</h2>
+<p>Our imaginary client will make four kinds of transactions: <strong>CONTRIBUTION, BUY, WITHDRAWAL, and SELL.</strong> We will then process dividends and a split. All amounts below are calculated without reading any output from PEMS.</p>
+<div class="step"><div class="step-title"><span class="step-num">1</span><h3>Day 1 — contribute $100,000</h3></div>
+<p>Start with no holdings and no cash. Creating the client produces one contribution of $100,000.</p>
+<div class="math">Cash = $0.00 + $100,000.00 = $100,000.00</div>
+<p>We model cash as ticker <code>$$$$</code>, with a price per share of $1.00. Thus $100,000 cash corresponds to 100,000 cash “shares” and total cost of $100,000.</p></div>
+<div class="step"><div class="step-title"><span class="step-num">2</span><h3>Day 1 — buy the three stocks</h3></div>
+<p>The trade prices come from <strong>day 0</strong> in the source EOD file.</p>
+<table><thead><tr><th>Transaction</th><th class="amount">Shares</th><th class="amount">Close used</th><th class="amount">Cost</th></tr></thead><tbody>
+<tr><td>BUY NOW</td><td class="amount">10</td><td class="amount">$867.25</td><td class="amount">$8,672.50</td></tr>
+<tr><td>BUY JNJ</td><td class="amount">100</td><td class="amount">$176.64</td><td class="amount">$17,664.00</td></tr>
+<tr><td>BUY KO</td><td class="amount">200</td><td class="amount">$69.92</td><td class="amount">$13,984.00</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td></td><td class="amount"><strong>$40,320.50</strong></td></tr>
+</tbody></table>
+<div class="math">NOW cost = 10 × $867.25 = $8,672.50
+JNJ cost = 100 × $176.64 = $17,664.00
+ KO cost = 200 × $69.92 = $13,984.00
+
+Cash = $100,000.00 − $40,320.50 = $59,679.50</div>
+<p><strong>Day-1 holdings:</strong> NOW 10 shares / $8,672.50 cost; JNJ 100 / $17,664.00; KO 200 / $13,984.00; cash $59,679.50.</p></div>
+<div class="step"><div class="step-title"><span class="step-num">3</span><h3>Day 3 — withdraw $1,000 and sell 50 KO</h3></div>
+<p>Advance to day 3. The sale uses KO's <strong>day-2</strong> close of $70.13.</p>
+<div class="math">Cash after withdrawal = $59,679.50 − $1,000.00
+                      = $58,679.50
+
+Proceeds from KO sale = 50 × $70.13 = $3,506.50
+
+New cash = $58,679.50 + $3,506.50 = $62,186.00</div>
+<p>The KO position started with 200 shares costing $13,984.00, or <strong>$69.92 per share</strong>. We use average cost. Selling 50 shares removes 50 × $69.92 = $3,496.00 of their cost basis; the sale price does <em>not</em> determine the remaining total cost.</p>
+<div class="math">KO shares left = 200 − 50 = 150
+KO cost removed = 50 × $69.92 = $3,496.00
+KO remaining cost = $13,984.00 − $3,496.00 = $10,488.00
+KO average cost stays $69.92 per share</div>
+<div class="note check"><span class="label">Checkpoint · day 3</span>Cash <b>$62,186.00</b>; NOW 10 / $8,672.50; JNJ 100 / $17,664.00; KO 150 / $10,488.00.</div></div>
+<div class="step"><div class="step-title"><span class="step-num">4</span><h3>Days 6–8 — first JNJ dividend</h3></div>
+<p>On day 6, cash is still $62,186.00. No relevant transactions or corporate actions have occurred since day 3. On day 7, JNJ pays $1.30 per share. Our client has 100 shares.</p>
+<div class="math">Day-7 dividend = 100 × $1.30 = $130.00
+Cash on day 7 = $62,186.00 + $130.00 = $62,316.00</div>
+<p>Advancing to day 8 does not change cash again. The dividend is applied <strong>once</strong>, on day 7. JNJ's share count and total cost do not change.</p>
+<div class="note check"><span class="label">Checkpoint · after day 7</span>Cash <b>$62,316.00</b>; corporate-action record <strong>CA1 = JNJ dividend, day 7</strong>.</div></div>
+<div class="step"><div class="step-title"><span class="step-num">5</span><h3>Days 20, 71 and 74 — the remaining dividends</h3></div>
+<p>Use the <em>shares held on each dividend day</em>. KO has only 150 shares because the client sold 50 on day 3.</p>
+<table><thead><tr><th>Day</th><th>Dividend math</th><th class="amount">Added to cash</th><th class="amount">Running cash</th></tr></thead><tbody>
+<tr><td>After day 7</td><td>Starting point</td><td class="amount">—</td><td class="amount">$62,316.00</td></tr>
+<tr><td>20</td><td>150 KO × $0.51</td><td class="amount">$76.50</td><td class="amount">$62,392.50</td></tr>
+<tr><td>71</td><td>100 JNJ × $1.30</td><td class="amount">$130.00</td><td class="amount">$62,522.50</td></tr>
+<tr><td>74</td><td>150 KO × $0.51</td><td class="amount">$76.50</td><td class="amount"><strong>$62,599.00</strong></td></tr>
+</tbody></table>
+<div class="math">Cash at day 86 = $62,316.00 + $76.50 + $130.00 + $76.50
+               = $62,599.00</div>
+<p>At day 86, NOW still has 10 shares and total cost of $8,672.50. <strong>The split has not happened yet.</strong></p></div>
+<div class="step"><div class="step-title"><span class="step-num">6</span><h3>Day 87 — process NOW's 5-for-1 split</h3></div>
+<p>On December 18, each old NOW share becomes five shares. No cash is paid or received, and the total historical cost is unchanged.</p>
+<div class="math splitcalc">NOW shares after split = 10 × 5 = 50 shares
+NOW total cost = $8,672.50   (unchanged)
+Old average cost = $8,672.50 ÷ 10 = $867.25
+New average cost = $8,672.50 ÷ 50 = $173.45
+Cash remains $62,599.00</div>
+<div class="note check"><span class="label">Checkpoint · split before new trade</span>NOW <b>50 shares</b>, total cost <b>$8,672.50</b>; cash <b>$62,599.00</b>. Expected corporate-action record <strong>CA5 = NOW split</strong>, with shares_before = 10, shares_after = 50 and tot_cst = 0 (no fractional-share adjustment).</div></div>
+<div class="step"><div class="step-title"><span class="step-num">7</span><h3>Still day 87 — buy five more NOW shares</h3></div>
+<p>The price rule is more subtle on a split date. The previous close is from day 86 and is on the <em>old</em> 1-share basis, so we divide that close by five to put it on the <em>new</em> share basis.</p>
+<div class="math splitcalc">Day-86 NOW close = $782.40 (from raw_eod_yf.json)
+Day-87 trade price = $782.40 ÷ 5 = $156.48
+Buy cost = 5 × $156.48 = $782.40
+
+Cash = $62,599.00 − $782.40 = $61,816.60
+NOW shares = 50 + 5 = 55
+NOW total cost = $8,672.50 + $782.40 = $9,454.90
+NOW new average cost = $9,454.90 ÷ 55 ≈ $171.91</div>
+<div class="note warning"><strong>Which price is wrong for this transaction?</strong> Both $782.40 without split adjustment and the day-87 close of $153.38. The correct transaction price is <strong>$156.48</strong>.</div></div>
+<h3>Final expected holdings — day 87, after the purchase</h3>
+<table><thead><tr><th>Ticker</th><th class="amount">Shares</th><th class="amount">Total cost</th><th>Explanation</th></tr></thead><tbody>
+<tr><td><code>$$$$</code></td><td class="amount"><b>61,816.60</b></td><td class="amount"><b>$61,816.60</b></td><td>Cash after all transactions and dividends</td></tr>
+<tr><td>NOW</td><td class="amount"><b>55</b></td><td class="amount"><b>$9,454.90</b></td><td>10 → 50 in split, then buy 5 more</td></tr>
+<tr><td>JNJ</td><td class="amount"><b>100</b></td><td class="amount"><b>$17,664.00</b></td><td>Two dividends, no share sale</td></tr>
+<tr><td>KO</td><td class="amount"><b>150</b></td><td class="amount"><b>$10,488.00</b></td><td>200 bought, then 50 sold</td></tr>
+</tbody></table>
+<p><strong>Expected corporate-action sequence:</strong> CA1 JNJ dividend (day 7), CA2 KO dividend (day 20), CA3 JNJ dividend (day 71), CA4 KO dividend (day 74), CA5 NOW 5-for-1 split (day 87).</p>
+</section>
+<section class="part part-c" id="pems">
+<h2>Part 3 · Now test it in PEMS</h2>
+<p><strong>First finish Parts 1 and 2.</strong> Do not use PEMS output to work out the expected result; use PEMS output only to <em>check</em> that independent calculation.</p>
+<h3>3A. Prepare the test environment</h3>
+<ol class="instructions">
+<li>Put the two supplied source JSON files where your current PEMS program expects to load them: <code>raw_eod_yf.json</code> and <code>corp_acts_yf.json</code>. Use the same files used for the hand calculations.</li>
+<li>Set the PM's client data file to this initial content (use your program's actual PEMS filename if it differs):
+<div class="codelabel">pems.json</div><pre class="code">{"RSS": {"clients": []}}</pre>
+This wipes the example test clients for <strong>RSS</strong>. Do not do this to a file containing work you need to keep.</li>
+<li>Set the trading day to day 1:
+<div class="codelabel">trd_day.json</div><pre class="code">1</pre>
+Make sure you are signed in as PM <strong>RSS</strong> (and that your PM login data is consistent with your PEMS data).</li>
+</ol>
+<h3>3B. Temporarily display the internal results</h3>
+<p>Until the Holdings report is implemented, add these diagnostic statements <strong>immediately after <code>rebuild_holdings(state)</code></strong> in both <code>select_client</code> and <code>adv_trd_day</code>:</p>
+<pre class="code"># DEBUG: remove when the Holdings report is done
+pp(state['holdings'][state['trd_day']])
+pp(state['corp_actions'])
+pause(10)</pre>
+<p class="small">This assumes your PEMS already has <code>pp</code> and <code>pause</code> available, as in the class version. The print statements display what PEMS computed; they do not define the expected results.</p>
+<h3>3C. Run the same experiment</h3>
+<ol class="instructions">
+<li><strong>Day 1:</strong> Create one client, entering an initial contribution of <strong>$100,000</strong>. Go back to Client Management and <strong>Select Client</strong> so holdings are rebuilt.</li>
+<li><strong>Still day 1:</strong> Enter BUY transactions for <strong>10 NOW, 100 JNJ, and 200 KO</strong>. PEMS should use the day-0 closes. Check $8,672.50, $17,664.00, and $13,984.00 as the individual costs.</li>
+<li><strong>Advance to day 3:</strong> Move through day 2 to day 3. Enter a <strong>$1,000 WITHDRAWAL</strong> and <strong>SELL 50 KO</strong>. Confirm the sale's price is <strong>$70.13</strong>. Rebuild/reselect the client to inspect cash of <strong>$62,186.00</strong> and KO cost of <strong>$10,488.00</strong>.</li>
+<li><strong>Advance to day 8, one day at a time:</strong> Look at the debug output on day 6 and day 7. Cash should be <strong>$62,186.00</strong> on day 6 and <strong>$62,316.00</strong> on day 7; CA1 should represent the JNJ dividend. No additional dividend is applied on day 8.</li>
+<li><strong>Quit PEMS.</strong> Edit <code>trd_day.json</code> to contain <code>86</code>. Restart PEMS and select the same client. The rebuild should replay every day through day 86, including dividend days 20, 71, and 74, even though you did not step through those dates. Expected cash: <strong>$62,599.00</strong>; NOW still has <strong>10 shares</strong>.</li>
+<li><strong>Advance to day 87:</strong> Inspect the rebuilt holdings. NOW should have <strong>50 shares</strong> at unchanged total cost of <strong>$8,672.50</strong>. Cash remains <strong>$62,599.00</strong>. CA5 should show the split.</li>
+<li><strong>Still day 87:</strong> Enter <strong>BUY 5 NOW</strong>. Verify the transaction price is <strong>$156.48</strong>, not $782.40 or $153.38. Re-select the client (or run the rebuild again) if your transaction routine does not automatically update the displayed holdings.</li>
+<li><strong>Final comparison:</strong> Check each of the four holding rows and the five corporate-action events against the hand-worked tables in Part 2. Do not stop after seeing only the right cash balance.</li>
+</ol>
+<h3>3D. What this experiment verifies</h3>
+<table><thead><tr><th>Check</th><th>What could go wrong in PEMS?</th><th>Expected evidence</th></tr></thead><tbody>
+<tr><td>Pricing</td><td>Using current-day close rather than prior-day close</td><td>Day-3 KO sale is $70.13</td></tr>
+<tr><td>Cash</td><td>Wrong debit/credit signs or missing transaction</td><td>$62,186.00 on day 3</td></tr>
+<tr><td>Average cost</td><td>Sale incorrectly changes remaining cost per share</td><td>150 KO cost $10,488.00</td></tr>
+<tr><td>Dividend ownership</td><td>Dividend paid on 200 KO instead of 150</td><td>KO dividends are $76.50 each</td></tr>
+<tr><td>Replay</td><td>Skipped-day corporate actions lost</td><td>$62,599.00 on day 86</td></tr>
+<tr><td>Split</td><td>Share increase improperly changes total cost</td><td>50 NOW; cost still $8,672.50</td></tr>
+<tr><td>Prior price after split</td><td>Fails to adjust prior close for split</td><td>Day-87 buy price $156.48</td></tr>
+</tbody></table>
+<div class="note check"><strong>How precise should the comparison be?</strong> Compare money to <strong>the nearest cent</strong>. Binary floating-point calculations can print a value such as <code>61816.59999999999</code> when the intended amount is $61,816.60.</div>
+<p><strong>Remove the temporary debug prints</strong> after the reports are implemented, and restore your original test files if you backed them up.</p>
+</section>
+<div class="footer">Source: supplied ZIP containing <code>raw_eod_yf.json</code> and <code>corp_acts_yf.json</code>. All displayed price and corporate-action records were copied directly from those files. Calculations and test procedure are for the classroom PEMS example (PM RSS).</div>
+</main></body></html>

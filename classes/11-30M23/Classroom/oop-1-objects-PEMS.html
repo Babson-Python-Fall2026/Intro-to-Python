@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OIM 3600 | OOP 1: Your first objects</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #17252d;
+      --muted: #465961;
+      --paper: #ffffff;
+      --surface: #f3f6f7;
+      --line: #cad5da;
+      --accent: #15596a;
+      --focus: #084a96;
+      --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--text);
+      font: 1.125rem/1.6 system-ui, sans-serif;
+    }
+
+    .page {
+      max-width: 56rem;
+      margin-inline: auto;
+      padding: 2rem clamp(0.875rem, 4vw, 2.5rem) 4rem;
+    }
+
+    header { margin-bottom: 1.5rem; }
+
+    header p {
+      color: var(--muted);
+      font-size: 1rem;
+      margin: 0 0 0.4rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    nav {
+      padding-block: 0.8rem;
+      border-block: 1px solid var(--line);
+      font-size: 0.95rem;
+    }
+
+    nav ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    a { color: var(--accent); text-underline-offset: 0.17em; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    section { margin-top: 2.55rem; scroll-margin-top: 1rem; }
+
+    h2 {
+      font-size: clamp(1.4rem, 3vw, 1.8rem);
+      line-height: 1.3;
+      margin: 0 0 0.7rem;
+    }
+
+    p { margin: 0 0 0.9rem; }
+
+    code {
+      font-family: var(--mono);
+      color: #173c49;
+      background: var(--surface);
+      border-radius: 0.22em;
+      padding: 0.06em 0.25em;
+      font-size: 0.9em;
+    }
+
+    .code-example {
+      margin: 0.9rem 0 1rem;
+      border: 1px solid var(--line);
+      border-radius: 0.5rem;
+      background: var(--surface);
+    }
+
+    pre {
+      color: var(--text);
+      margin: 0;
+      padding: 0.7rem 0.9rem;
+      overflow-x: auto;
+      font: 0.98rem/1.55 var(--mono);
+      tab-size: 4;
+    }
+
+    pre code {
+      color: inherit;
+      background: none;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    .code-tools {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.65rem;
+      padding: 0.35rem 0.55rem 0;
+    }
+
+    .code-tools span {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .code-tools button {
+      min-height: 2rem;
+      border: 1px solid #789099;
+      border-radius: 0.35rem;
+      padding: 0.15rem 0.6rem;
+      background: var(--paper);
+      color: var(--accent);
+      font: 600 0.85rem system-ui, sans-serif;
+      cursor: pointer;
+    }
+
+    .code-tools button:hover { background: #e3edf0; }
+
+    details p { margin: 0.45rem 0 0; }
+
+    .try {
+      border-inline-start: 3px solid var(--accent);
+      padding-inline-start: 0.9rem;
+    }
+
+    @media print {
+      body { font-size: 11pt; }
+      .page { max-width: none; padding: 0; }
+      nav, .code-tools { display: none; }
+      h2 { break-after: avoid; }
+      pre { white-space: pre-wrap; }
+      .code-example { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <p>OIM 3600 · Object-oriented programming · Class 1 of 4</p>
+      <h1>Your first objects</h1>
+    </header>
+
+    <nav aria-label="On this page">
+      <ul>
+        <li><a href="#pems">Start with PEMS</a></li>
+        <li><a href="#first-class">Make a position</a></li>
+        <li><a href="#init-and-self"><code>__init__</code> and <code>self</code></a></li>
+        <li><a href="#brackets-and-dots">Brackets and dots</a></li>
+        <li><a href="#list">Make a list of positions</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section id="pems">
+        <h2>1. Start with a buy in PEMS</h2>
+        <p>Remember how a buy updates holdings? PEMS keeps a dictionary for each trading day. Here’s what the positions for Day 2 look like. The ticker is the key, and the value holds the shares and total cost. PEMS uses <code>"$$$$"</code> for cash.</p>
+        <div class="code-example">
+          <pre><code># state["holdings"][2]
+{
+    "$$$$": {"shares": 8434.50, "total_cost": 8434.50},
+    "CVX":  {"shares": 10,      "total_cost": 1565.50}
+}</code></pre>
+        </div>
+        <p>To update a stock position, we use the day and ticker to find it. Then we add the shares and the cost of the purchase.</p>
+        <div class="code-example">
+          <pre><code>position = state["holdings"][trd_day][ticker]
+position["shares"] += transaction["shares"]
+position["total_cost"] += transaction["shares"] * transaction["cps"]</code></pre>
+        </div>
+        <p>It works. What happens if we update the shares and forget to update the cost? Python will run that line, and our position will have the wrong total cost.</p>
+        <p>We’ve been using Python’s built-in lists and dictionaries to organize data. Python also lets us define our own kinds of objects. We do that by writing a <strong>class</strong>. Let’s make one for a position. Each position will carry its own data, and later we can give it an operation like recording a purchase.</p>
+      </section>
+
+      <section id="first-class">
+        <h2>2. Make a position</h2>
+        <p>We’ll give every <code>Position</code> a ticker, a number of shares, and a total cost. Each call to <code>Position(...)</code> creates a position object. The values it stores are called <strong>attributes</strong>.</p>
+        <div class="code-example">
+          <pre><code>class Position:
+    def __init__(self, ticker, shares, total_cost):
+        self.ticker = ticker
+        self.shares = shares
+        self.total_cost = total_cost
+
+
+pos = Position("CVX", 10, 1565.50)
+print(pos.ticker, pos.shares, pos.total_cost)</code></pre>
+        </div>
+        <p>This prints <code>CVX 10 1565.5</code>.</p>
+      </section>
+
+      <section id="init-and-self">
+        <h2>3. What <code>__init__</code> and <code>self</code> do</h2>
+        <p>We write <code>__init__</code> once and use it to set up every position. How does it know which position to set up? Python passes the new object into <code>__init__</code> as <code>self</code>.</p>
+        <div class="code-example">
+          <pre><code>self.shares = shares</code></pre>
+        </div>
+        <p>Here, <code>shares</code> is the value passed in, <code>10</code>. The left side, <code>self.shares</code>, tells Python which object should keep that value.</p>
+        <p>Inside <code>__init__</code>, <code>self</code> is the name for the object Python is setting up. When <code>__init__</code> finishes, the assignment <code>pos = Position(...)</code> gives that same object the name <code>pos</code> in our code. We use <code>self.shares</code> to store the value during setup and <code>pos.shares</code> to read it afterward.</p>
+      </section>
+
+      <section id="brackets-and-dots">
+        <h2>4. Brackets and dots</h2>
+        <div class="code-example">
+          <pre><code>position["shares"]  # Look up a key in the PEMS dictionary
+pos.shares          # Read an attribute on our Position object</code></pre>
+        </div>
+        <p>Here, both expressions read the number of shares. Use brackets to look up a dictionary key. Use a dot to access an attribute. Watch the spelling when you assign a value. <code>pos.share = 25</code> would create a new attribute named <code>share</code>, leaving <code>pos.shares</code> at <code>10</code>.</p>
+      </section>
+
+      <section id="list">
+        <h2>5. Make a list of positions</h2>
+        <p>Here’s a small sample of stock holdings in the same ticker-keyed format as PEMS. Let’s go through the dictionary, make a <code>Position</code> for each entry, and add it to a list.</p>
+        <div class="code-example">
+          <pre><code>stock_holdings = {
+    "CVX": {"shares": 10, "total_cost": 1565.50},
+    "IBM": {"shares": 5, "total_cost": 900.00},
+}
+
+positions = []
+
+for ticker, data in stock_holdings.items():
+    pos = Position(ticker, data["shares"], data["total_cost"])
+    positions.append(pos)
+
+for pos in positions:
+    print(pos.ticker, pos.shares)</code></pre>
+        </div>
+        <p>Each call to <code>Position(...)</code> creates a new object. The list keeps each object we append, and <code>pos</code> is ready for the next one. Each object carries its ticker with it.</p>
+        <p>In <code>positions[0].shares</code>, the brackets select the first object from the list, and the dot reads that object’s shares.</p>
+        <p class="try"><strong>Try it.</strong> Add one more stock to <code>stock_holdings</code>. Then change the printing loop to show each position’s total cost too.</p>
+        <p>Next time, we’ll give <code>Position</code> a method that updates the shares and total cost together, and use <code>__str__</code> to control what <code>print(pos)</code> shows. The list gives us a starting point for a <code>Portfolio</code> class that can hold its positions.</p>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('pre').forEach((pre) => {
+      const focusWhenScrollable = () => {
+        if (pre.scrollWidth > pre.clientWidth) {
+          pre.tabIndex = 0;
+          pre.setAttribute('aria-label', 'Scrollable code example');
+        } else {
+          pre.removeAttribute('tabindex');
+          pre.removeAttribute('aria-label');
+        }
+      };
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(focusWhenScrollable).observe(pre);
+      }
+      focusWhenScrollable();
+    });
+
+    document.querySelectorAll('#first-class .code-example, #list .code-example').forEach((example) => {
+      const toolbar = document.createElement('div');
+      toolbar.className = 'code-tools';
+      const status = document.createElement('span');
+      status.setAttribute('role', 'status');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Copy';
+      const heading = example.closest('section').querySelector('h2');
+      button.setAttribute('aria-label', 'Copy code for ' + heading.textContent.replace(/^\d+\.\s*/, ''));
+      toolbar.append(status, button);
+      example.prepend(toolbar);
+
+      button.addEventListener('click', async () => {
+        const code = example.querySelector('code');
+        status.textContent = '';
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = 'Copied';
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = 'Code selected. Use your copy shortcut.';
+        }
+      });
+    });
+  </script>
+</body>
+</html>
