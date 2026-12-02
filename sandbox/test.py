@@ -1,27 +1,8 @@
-size  = 8
-middle = size // 2
+txt = "a  b"  # Two spaces between a and b
 
-# rows go from 0 to 3 
-for row in range( middle + 1):
-    if row == 0:
-        print('#' * size)     # print hash line]
-    elif row < middle: 
-        leading = row - 1     # leading spaces are row - 1
-        space_between = size - 4 - 2 * leading # size - 4 chars - 2 * leading
-        row = '#' + ' ' * leading + 'x' + ' ' * space_between  + 'x' + ' ' * leading + '#'
-        print(row)
-    else:
-        
-        leading = (size - 3) // 2
-        row = '#' + ' ' * leading + 'x' + ' ' * leading + '#'
-        print(row)
+for i in range(len(txt)):
+    print(i, len(txt), txt)
+    if txt[i] == " ":
+        txt = txt[:i] + txt[i + 1:]
 
-for row in range( middle - 1, -1, -1):
-    if row == 0:
-        print('#' * size)
-    else: 
-        leading = row - 1
-        space_between = size - 4 - 2 * leading
-        row = '#' + ' ' * leading + 'x' + ' ' * space_between  + 'x' + ' ' * leading + '#'
-        print(row)
-    
+print(txt)  # We expect "ab"
